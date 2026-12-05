@@ -149,7 +149,7 @@
         <a class="marca" href="#/"><span class="marca-sobre">${esc(C.ORGANIZACION)}</span><span class="marca-titulo">${esc(C.NOMBRE_SITIO)}</span></a>
         <nav class="menu">
           <a href="#/" data-ruta="">Tablero</a><a href="#/calendario" data-ruta="calendario">Calendario</a>
-          <a href="#/biblioteca" data-ruta="biblioteca">Biblioteca</a><a href="#/mesas" data-ruta="mesas">Mesas</a>
+          <a href="#/mesas" data-ruta="mesas">Mesas</a>
           <a href="#/perfil" data-ruta="perfil">${esc(S.yo.alias)} · ${esc(ROL[S.yo.rol])}</a>
           <button class="btn-sec" id="salir">Salir</button>
         </nav>
@@ -177,7 +177,6 @@
       await cargarBase();
       if (ruta === "punto" && arg) await vistaPunto(decodeURIComponent(arg));
       else if (ruta === "calendario") await vistaCalendario();
-      else if (ruta === "biblioteca") await vistaBiblioteca();
       else if (ruta === "mesas") await vistaMesas();
       else if (ruta === "perfil") await vistaPerfil();
       else await vistaTablero();
@@ -207,7 +206,7 @@
       const nn = notas.filter((n) => n.punto_id === p.id).length;
       const na = archs.filter((a) => a.punto_id === p.id).length;
       return `<a class="tarjeta" href="#/punto/${encodeURIComponent(p.id)}" data-eje="${p.eje}" data-texto="${esc((p.id + " " + p.titulo + " " + p.responsable).toLowerCase())}">
-        <div class="t-cab"><span class="t-num">${esc(p.id)}</span>${chipClas(p.clasificacion)}${chipEst(p.estado)}</div>
+        <div class="t-cab"><span class="t-num">${esc(p.id)}</span>${chipClas(p.clasificacion)}</div>
         <h3>${esc(p.titulo)}</h3>
         <p class="t-meta">${p.responsable ? "Lleva: " + esc(p.responsable) : "Sin responsable asignado"}</p>
         <p class="t-meta ${pr && vencido(pr) ? "rojo" : ""}">${pr ? "Próximo: " + esc(fecha(pr.fecha_limite)) : "Sin compromisos pendientes"}</p>
@@ -259,7 +258,7 @@
       <p class="migas"><a href="#/">Tablero</a> › Eje ${p.eje} › Punto ${esc(p.id)}</p>
       <div class="encabezado punto-cab">
         <div><p class="sobre">Punto ${esc(p.id)}</p><h1>${esc(p.titulo)}</h1>
-        <div class="chips">${chipClas(p.clasificacion)}${chipEst(p.estado)}</div></div>
+        <div class="chips">${chipClas(p.clasificacion)}</div></div>
         <div class="navp">${ant ? `<a class="btn-sec" href="#/punto/${encodeURIComponent(ant.id)}">‹ ${esc(ant.id)}</a>` : ""}${sig ? `<a class="btn-sec" href="#/punto/${encodeURIComponent(sig.id)}">${esc(sig.id)} ›</a>` : ""}</div>
       </div>
 
@@ -270,7 +269,6 @@
             ${ed ? `<form id="f-punto" class="form">
               <div class="fila2">
                 <label>Clasificación de la respuesta<select name="clasificacion">${opciones(CLAS, p.clasificacion)}</select></label>
-                <label>Estado en la mesa<select name="estado">${opciones(EST, p.estado)}</select></label>
               </div>
               <label>Quién lo lleva (alias, nunca nombre completo)<input name="responsable" maxlength="60" value="${esc(p.responsable)}"></label>
               <label>Resumen de la respuesta institucional<textarea name="resumen" rows="3">${esc(p.resumen)}</textarea></label>
