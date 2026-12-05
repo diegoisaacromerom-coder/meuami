@@ -270,7 +270,10 @@ async function instalar(pet, env) {
   const c = await cuerpo(pet);
   if (!env.CLAVE_INSTALACION) falla(503, "Falta configurar CLAVE_INSTALACION en el servidor.");
   if (await frenado(env, "instalacion")) falla(429, "Demasiados intentos. Espera 15 minutos.");
-  if (!mismaClave(texto(c.clave, 200), env.CLAVE_INSTALACION)) { await apuntarFallo(env, "instalacion"); falla(401, "Clave de instalación incorrecta."); }
+  // Se compara sin distinguir mayúsculas, acentos ni espacios de más: es una
+  // clave de un solo uso y lo importante es que se pueda escribir sin tropiezos.
+  const norm = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!mismaClave(norm(c.clave), norm(env.CLAVE_INSTALACION))) { await apuntarFallo(env, "instalacion"); falla(401, "Clave de instalación incorrecta."); }
   const f = await env.DB.prepare("SELECT COUNT(*) AS n FROM personas WHERE activa = 1").first();
   if (f.n > 0) falla(409, "El sitio ya está instalado. Pide una invitación a la administración.");
   const t = alAzarHex(24);

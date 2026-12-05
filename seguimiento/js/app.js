@@ -79,9 +79,14 @@
     pantallaAcceso(`
       <p>El sitio todavía no tiene cuentas. Escribe la <b>clave de instalación</b> que se configuró en el servidor para crear la primera cuenta de administración.</p>
       <form id="f-instalar" class="form">
-        <label>Clave de instalación<input type="password" name="clave" required></label>
+        <label>Clave de instalación<input type="password" name="clave" autocomplete="off" required></label>
+        <label class="ver"><input type="checkbox" id="ver-clave"> Mostrar lo que escribo</label>
         <button class="btn">Continuar</button>
-      </form>`);
+      </form>
+      <p class="pie-acceso">No importan mayúsculas, acentos ni espacios de más. Si tu navegador rellenó el campo solo, bórralo y escríbela a mano.</p>`);
+    const campo = $("#f-instalar input[name=clave]");
+    campo.value = "";
+    $("#ver-clave").onchange = (e) => { campo.type = e.target.checked ? "text" : "password"; };
     $("#f-instalar").onsubmit = async (e) => {
       e.preventDefault();
       const t = await intentar(() => D.instalar(new FormData(e.target).get("clave")));
