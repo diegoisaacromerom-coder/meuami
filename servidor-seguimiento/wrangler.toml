@@ -9,6 +9,8 @@
 name = "seguimiento-meuami"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
+# Conserva las variables puestas desde el tablero cuando se vuelve a publicar.
+keep_vars = true
 
 [[d1_databases]]
 binding = "DB"
