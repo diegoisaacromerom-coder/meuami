@@ -48,10 +48,33 @@
   }
 
   // --------------------------------------------------------------- Pantallas de acceso
+  // Fondo del inicio de sesión: fotos de la Unidad que se alternan con un fundido.
+  const FONDOS = ["mural", "patio", "rectoria", "biblioteca", "entrada", "edificio-l"];
+  const SEGUNDOS_POR_FOTO = 6;
+  let carrusel = null;
+  function detenerCarrusel() { if (carrusel) { clearInterval(carrusel); carrusel = null; } }
+  function iniciarCarrusel() {
+    detenerCarrusel();
+    const caja = $(".carrusel"); if (!caja) return;
+    caja.innerHTML = FONDOS.map((n, i) => `<div class="foto${i === 0 ? " activa" : ""}" data-n="${n}">
+      <img class="relleno" alt="" ${i === 0 ? `src="img/acceso/${n}-b.jpg"` : ""}><img class="nitida" alt="" ${i === 0 ? `src="img/acceso/${n}.jpg"` : ""}></div>`).join("");
+    const fotos = $$(".foto", caja);
+    const cargar = (f) => { const n = f.dataset.n; const [b, d] = f.querySelectorAll("img"); if (!d.src) { b.src = `img/acceso/${n}-b.jpg`; d.src = `img/acceso/${n}.jpg`; } };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let i = 0;
+    setTimeout(() => cargar(fotos[1]), 1500);
+    carrusel = setInterval(() => {
+      if (!document.body.contains(caja)) { detenerCarrusel(); return; }
+      const sig = (i + 1) % fotos.length;
+      cargar(fotos[sig]); cargar(fotos[(sig + 1) % fotos.length]);
+      fotos[i].classList.remove("activa"); fotos[sig].classList.add("activa"); i = sig;
+    }, SEGUNDOS_POR_FOTO * 1000);
+  }
   function pantallaAcceso(html) {
-    $("#app").innerHTML = `<main class="acceso"><div class="acceso-caja">
+    $("#app").innerHTML = `<main class="acceso"><div class="carrusel" aria-hidden="true"></div><div class="acceso-caja">
       <p class="sobre">${esc(C.ORGANIZACION)}</p><h1>${esc(C.NOMBRE_SITIO)}</h1>${html}</div></main>
       <div id="aviso" class="aviso" hidden></div>`;
+    iniciarCarrusel();
   }
   const campoCodigo = (etq) => `<label>${etq}<input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>`;
 
@@ -147,6 +170,7 @@
 
   // --------------------------------------------------------------- Estructura principal
   function marco() {
+    detenerCarrusel();
     $("#app").innerHTML = `
       <header class="barra">
         <a class="marca" href="#/"><span class="marca-sobre">${esc(C.ORGANIZACION)}</span><span class="marca-titulo">${esc(C.NOMBRE_SITIO)}</span></a>
