@@ -18,8 +18,4 @@ database_name = "seguimiento"
 [[kv_namespaces]]
 binding = "ARCHIVOS_KV"
 
-# Para tener 10 GB, activa R2 en Cloudflare (pide método de pago; no cobra dentro
-# de los 10 GB) y descomenta estas líneas. Los archivos ya subidos a KV se siguen leyendo.
-# [[r2_buckets]]
-# binding = "ARCHIVOS"
-# bucket_name = "seguimiento-archivos"
+# Para tener 10 GB se puede enlazar R2 más adelante desde el tablero (ver GUIA.md).
