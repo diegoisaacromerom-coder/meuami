@@ -1,0 +1,14 @@
+{
+  "name": "seguimiento-meuami",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Servidor del micrositio de seguimiento de la mesa, ejes 2 y 3. Movimiento Estudiantil UAM-I",
+  "scripts": {
+    "local": "wrangler dev --local --port 8787",
+    "publicar": "wrangler deploy",
+    "prueba": "node pruebas.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.164.0"
+  }
+}

@@ -160,7 +160,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--oro); outli
 .historial { list-style: none; padding: 0; margin: 0; font-size: .84rem; display: grid; gap: 8px; }
 .historial li { border-bottom: 1px solid var(--claro); padding-bottom: 6px; overflow-wrap: anywhere; }
 .historial s { color: var(--tinta-3); }
-.qr { width: 190px; height: 190px; border: 1px solid var(--linea); border-radius: 8px; padding: 6px; background: #fff; }
+.qr { width: 210px; max-width: 100%; border: 1px solid var(--linea); border-radius: 8px; padding: 6px; background: #fff; margin: 6px 0 10px; }
+.qr svg { display: block; width: 100%; height: auto; }
+.enlace-caja { display: grid; gap: 8px; background: var(--claro); border-radius: 8px; padding: 12px; margin-top: 10px; }
+.enlace-caja code { background: var(--blanco); padding: 8px; font-size: .78rem; }
+.enlace-caja .btn-sec { justify-self: start; }
+.acciones-arch { display: flex; gap: 6px; flex-wrap: wrap; }
 
 /* Avisos */
 .aviso { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--oscuro); color: var(--blanco); padding: 11px 18px; border-radius: 9px; font-weight: 600; font-size: .9rem; z-index: 20; max-width: calc(100% - 32px); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
@@ -179,3 +184,4 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--oro); outli
   .archivo { flex-direction: column; align-items: flex-start; }
   h1 { font-size: 1.35rem; }
 }
+.form .btn-sec { justify-self: start; }

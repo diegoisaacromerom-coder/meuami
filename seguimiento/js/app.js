@@ -53,74 +53,87 @@
       <p class="sobre">${esc(C.ORGANIZACION)}</p><h1>${esc(C.NOMBRE_SITIO)}</h1>${html}</div></main>
       <div id="aviso" class="aviso" hidden></div>`;
   }
+  const campoCodigo = (etq) => `<label>${etq}<input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>`;
 
   function vistaEntrar() {
     pantallaAcceso(`
-      ${D.demo ? `<p class="nota-demo">Modo demostración: escribe cualquier correo y contraseña. Los datos solo se guardan en este navegador.</p>` : ""}
+      ${D.demo ? `<p class="nota-demo">Modo demostración: escribe cualquier usuario, contraseña y código de 6 dígitos. Los datos solo se guardan en este navegador.</p>` : ""}
       <form id="f-entrar" class="form">
-        <label>Correo<input type="email" name="correo" autocomplete="username" required></label>
+        <label>Usuario<input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
         <label>Contraseña<input type="password" name="clave" autocomplete="current-password" required></label>
+        ${campoCodigo("Código de 6 dígitos de tu app de autenticación")}
         <button class="btn">Entrar</button>
       </form>
-      <button class="enlace" id="olvide">Olvidé mi contraseña</button>
-      <p class="pie-acceso">El acceso es solo por invitación. Si necesitas una cuenta, pídela a la administración del sitio.</p>`);
+      <p class="pie-acceso">El acceso es solo por invitación. Si olvidaste tu contraseña o cambiaste de teléfono, pide a la administración un enlace para restablecer tu cuenta.</p>`);
     $("#f-entrar").onsubmit = async (e) => {
       e.preventDefault();
-      const f = new FormData(e.target);
-      const r = await intentar(() => D.entrar(f.get("correo"), f.get("clave")));
+      const f = new FormData(e.target), btn = e.target.querySelector("button");
+      btn.disabled = true; btn.textContent = "Verificando…";
+      const r = await intentar(() => D.entrar(f.get("usuario"), f.get("clave"), f.get("codigo")));
+      btn.disabled = false; btn.textContent = "Entrar";
       if (r) iniciar();
     };
-    $("#olvide").onclick = vistaRecuperar;
   }
 
-  function vistaRecuperar() {
+  function vistaInstalar() {
     pantallaAcceso(`
-      <form id="f-rec" class="form">
-        <label>Correo de tu cuenta<input type="email" name="correo" required></label>
-        <button class="btn">Enviar enlace para cambiar contraseña</button>
-      </form>
-      <button class="enlace" id="volver">Volver</button>`);
-    $("#f-rec").onsubmit = async (e) => {
-      e.preventDefault();
-      await intentar(() => D.recuperar(new FormData(e.target).get("correo")), "Si el correo existe, recibirás un enlace.");
-    };
-    $("#volver").onclick = vistaEntrar;
-  }
-
-  function vistaMfa(factorId) {
-    pantallaAcceso(`
-      <p>Tu cuenta tiene verificación en dos pasos. Escribe el código de 6 dígitos de tu aplicación de autenticación.</p>
-      <form id="f-mfa" class="form">
-        <label>Código<input name="codigo" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
-        <button class="btn">Verificar</button>
-      </form>
-      <button class="enlace" id="salir-mfa">Salir</button>`);
-    $("#f-mfa").onsubmit = async (e) => {
-      e.preventDefault();
-      const r = await intentar(() => D.verificarMfa(factorId, new FormData(e.target).get("codigo")));
-      if (r) iniciar();
-    };
-    $("#salir-mfa").onclick = async () => { await D.salir(); vistaEntrar(); };
-  }
-
-  // Primera entrada (invitación) o cambio de contraseña desde el enlace del correo.
-  function vistaNuevaClave() {
-    const bienvenida = /bienvenida=1/.test(location.search);
-    pantallaAcceso(`
-      <p>${bienvenida ? "Bienvenida al sitio. Antes de continuar, elige tu contraseña y el alias con el que te verán los demás." : "Escribe tu nueva contraseña."}</p>
-      <form id="f-nueva" class="form">
-        ${bienvenida ? `<label>Alias (no uses tu nombre completo)<input name="alias" maxlength="40" required></label>` : ""}
-        <label>Contraseña (mínimo 10 caracteres)<input type="password" name="clave" minlength="10" autocomplete="new-password" required></label>
-        <button class="btn">Guardar y entrar</button>
+      <p>El sitio todavía no tiene cuentas. Escribe la <b>clave de instalación</b> que se configuró en el servidor para crear la primera cuenta de administración.</p>
+      <form id="f-instalar" class="form">
+        <label>Clave de instalación<input type="password" name="clave" required></label>
+        <button class="btn">Continuar</button>
       </form>`);
-    $("#f-nueva").onsubmit = async (e) => {
+    $("#f-instalar").onsubmit = async (e) => {
+      e.preventDefault();
+      const t = await intentar(() => D.instalar(new FormData(e.target).get("clave")));
+      if (t) vistaInvitacion(t);
+    };
+  }
+
+  // Enlace de invitación (cuenta nueva) o de restablecimiento (contraseña y teléfono nuevos).
+  async function vistaInvitacion(t) {
+    history.replaceState(null, "", location.pathname);
+    pantallaAcceso(`<p class="cargando">Revisando el enlace…</p>`);
+    let inv;
+    try { inv = await D.verInvitacion(t); }
+    catch (e) { pantallaAcceso(`<p class="error">${esc(e.message)}</p><a class="btn-sec" href="${esc(location.pathname)}">Ir al inicio</a>`); return; }
+    const alta = inv.tipo === "alta";
+    pantallaAcceso(`
+      <p>${alta ? `Te invitaron con rol de <b>${esc(ROL[inv.rol] || inv.rol)}</b>. Elige tu usuario y contraseña.` : `Restablecer la cuenta <b>${esc(inv.usuario)}</b>: elige una contraseña nueva y vuelve a cargar la app de códigos.`}</p>
+      <form id="f-inv" class="form">
+        ${alta ? `<label>Usuario (para entrar; minúsculas, números, punto o guion)<input name="usuario" pattern="[a-z0-9._\\-]{3,40}" autocapitalize="none" spellcheck="false" autocomplete="username" required></label>
+        <label>Alias (como te verán los demás; no uses tu nombre completo)<input name="alias" maxlength="40" required></label>` : ""}
+        <label>Contraseña (mínimo 12 caracteres)<input type="password" name="clave" minlength="12" autocomplete="new-password" required></label>
+        <label>Repite la contraseña<input type="password" name="clave2" minlength="12" autocomplete="new-password" required></label>
+        <button class="btn">Continuar</button>
+      </form>
+      <p class="pie-acceso">Usa una contraseña que no uses en ningún otro lado. Tu usuario y alias no deben revelar tu identidad.</p>`);
+    $("#f-inv").onsubmit = async (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
-      const r = await intentar(() => D.cambiarClave(f.get("clave")), "Contraseña guardada.");
-      if (!r) return;
-      if (f.get("alias")) { const yo = await D.yo().catch(() => null); if (yo) await intentar(() => D.editarPerfil(yo.id, { alias: f.get("alias").trim() })); }
-      history.replaceState(null, "", location.pathname + "#/");
-      iniciar();
+      if (f.get("clave") !== f.get("clave2")) { aviso("Las contraseñas no coinciden.", "error"); return; }
+      const btn = e.target.querySelector("button"); btn.disabled = true; btn.textContent = "Preparando…";
+      const r = await intentar(() => D.aceptarInvitacion(t, { usuario: f.get("usuario"), alias: f.get("alias"), clave: f.get("clave") }));
+      btn.disabled = false; btn.textContent = "Continuar";
+      if (r) pasoCodigo(t, r);
+    };
+  }
+
+  function qrSvg(texto) {
+    try { const q = window.qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    catch (e) { return ""; }
+  }
+
+  function pasoCodigo(t, r) {
+    pantallaAcceso(`
+      <p><b>Último paso: verificación en dos pasos.</b> Abre una app de autenticación (Google Authenticator, Aegis, 2FAS o similar) y escanea este código.</p>
+      <div class="qr">${qrSvg(r.uri)}</div>
+      <p class="mini">Si no puedes escanearlo, agrega la cuenta a mano con esta clave: <code>${esc(r.secreto)}</code></p>
+      <form id="f-cod" class="form">${campoCodigo("Escribe el código de 6 dígitos que muestra la app")}<button class="btn">Confirmar y entrar</button></form>
+      <p class="pie-acceso">Tu usuario es <b>${esc(r.usuario)}</b>. Para entrar siempre necesitarás usuario, contraseña y el código de la app.</p>`);
+    $("#f-cod").onsubmit = async (e) => {
+      e.preventDefault();
+      const ok = await intentar(() => D.confirmarInvitacion(t, new FormData(e.target).get("codigo")), "Cuenta lista.");
+      if (ok) iniciar();
     };
   }
 
@@ -375,7 +388,7 @@
     return `<div class="archivo">
       <div><p class="item-t">${esc(a.nombre)}</p>
       <p class="mini">${conPunto ? (a.punto_id ? "Punto " + esc(a.punto_id) + " · " : "General Eje " + a.eje + " · ") : ""}${esc(TARCH[a.tipo] || a.tipo)} · <span class="${a.uso === "interno" ? "interno" : ""}">${esc(USO[a.uso])}</span> · ${esc(tam(a.tamano))} · ${esc(fecha(a.creado))} · ${esc(alias(a.subido_por))}</p></div>
-      <button class="btn-sec" data-descargar="${esc(a.ruta)}">Descargar</button></div>`;
+      <div class="acciones-arch"><button class="btn-sec" data-descargar="${esc(a.id)}">Descargar</button>${esAdmin() ? `<button class="btn-sec rojo" data-borrar-arch="${esc(a.id)}">Borrar</button>` : ""}</div></div>`;
   }
 
   function formSubir(eje, puntoId) {
@@ -422,6 +435,9 @@
   }
 
   function conectarDescargas() {
+    $$("[data-borrar-arch]").forEach((b) => (b.onclick = () => confirmar(b, async () => {
+      if ((await intentar(() => D.borrarArchivo(b.dataset.borrarArch), "Archivo borrado.")) !== null) enrutar();
+    })));
     $$("[data-descargar]").forEach((b) => (b.onclick = async () => {
       const url = await intentar(() => D.enlaceArchivo(b.dataset.descargar));
       if (!url) return;
@@ -510,28 +526,40 @@
 
   // --------------------------------------------------------------- Perfil y administración
   async function vistaPerfil() {
-    const fs = await D.factores().catch(() => []);
-    const activo = fs.find((f) => f.status === "verified");
     const lista = Object.values(S.perfiles);
-    $("#vista").innerHTML = `<div class="encabezado"><h1>Mi cuenta</h1><p class="sub">${esc(S.yo.correo || "")} · ${esc(ROL[S.yo.rol])}</p></div>
+    $("#vista").innerHTML = `<div class="encabezado"><h1>Mi cuenta</h1><p class="sub">Usuario <b>${esc(S.yo.usuario || "")}</b> · ${esc(ROL[S.yo.rol])}</p></div>
       <div class="dos"><div class="col">
         <section class="caja"><h2>Alias</h2>
           <form id="f-alias" class="form"><label>Cómo te ven los demás (no uses tu nombre completo)<input name="alias" maxlength="40" value="${esc(S.yo.alias)}" required></label>
           <button class="btn">Guardar</button></form></section>
         <section class="caja"><h2>Contraseña</h2>
-          <form id="f-clave" class="form"><label>Nueva contraseña (mínimo 10 caracteres)<input type="password" name="clave" minlength="10" autocomplete="new-password" required></label>
-          <button class="btn">Cambiar contraseña</button></form></section>
-        <section class="caja"><h2>Verificación en dos pasos</h2>
-          ${activo ? `<p>Activada. Al entrar se te pedirá el código de tu aplicación.</p><button class="btn-sec" id="quitar-mfa" data-id="${activo.id}">Desactivar</button>`
-            : `<p>Recomendada para todas las cuentas. Necesitas una aplicación de autenticación (por ejemplo, Google Authenticator, Aegis o 2FAS).</p>
-               <button class="btn" id="activar-mfa">Activar</button><div id="mfa-paso"></div>`}
-        </section>
+          <form id="f-clave" class="form">
+            <label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
+            <label>Contraseña nueva (mínimo 12 caracteres)<input type="password" name="nueva" minlength="12" autocomplete="new-password" required></label>
+            ${campoCodigo("Código de 6 dígitos de tu app")}
+            <button class="btn">Cambiar contraseña</button></form>
+          <p class="mini">Si perdiste el teléfono con la app de códigos, pide a la administración un enlace para restablecer tu cuenta.</p></section>
       </div><div class="col">
-        ${esAdmin() ? `<section class="caja"><h2>Integrantes y roles</h2>
-          <p class="mini">Las invitaciones se envían desde el panel de Supabase (ver INSTALACION.md). Aquí se asignan los roles.</p>
-          <div class="lista">${lista.map((p) => `<form class="form-linea f-rol" data-id="${p.id}">
-            <span class="item-t">${esc(p.alias)}</span><select name="rol">${opciones(ROL, p.rol)}</select><button class="btn-sec">Guardar</button></form>`).join("")}</div>
-          <p class="mini">Lectura: ve todo y anota. Edición: además sube archivos y actualiza puntos y compromisos. Administración: además asigna roles y borra.</p>
+        ${esAdmin() ? `
+        <section class="caja"><h2>Invitar a alguien</h2>
+          <form id="f-invitar" class="form-linea"><select name="rol">${opciones(ROL, "lector")}</select><button class="btn">Crear enlace de invitación</button></form>
+          <div id="enlace-inv"></div>
+          <p class="mini">El enlace sirve una sola vez y caduca en 72 horas. Mándalo por un canal seguro (Signal, en persona), nunca por un grupo.</p>
+        </section>
+        <section class="caja"><h2>Integrantes y roles</h2>
+          <div class="lista">${lista.map((p) => `<div class="item">
+            <div class="item-cab"><span class="item-t">${esc(p.alias)}</span><span class="mini">${esc(p.usuario || "")}${p.activa ? "" : " · desactivada"}</span></div>
+            ${p.id === S.yo.id ? `<p class="mini">Tu propia cuenta.</p>` : `<form class="form-linea f-rol" data-id="${esc(p.id)}">
+              <select name="rol">${opciones(ROL, p.rol)}</select><button class="btn-sec">Guardar rol</button>
+              <button type="button" class="btn-sec" data-restablecer="${esc(p.id)}">Enlace para restablecer</button>
+              <button type="button" class="btn-sec${p.activa ? " rojo" : ""}" data-activa="${esc(p.id)}" data-v="${p.activa ? 0 : 1}">${p.activa ? "Desactivar" : "Reactivar"}</button></form>`}
+          </div>`).join("")}</div>
+          <div id="enlace-rst"></div>
+          <p class="mini">Lectura: ve todo y anota. Edición: además sube archivos y actualiza puntos, compromisos y sesiones. Administración: además invita, asigna roles y borra.</p>
+        </section>
+        <section class="caja"><h2>Importar clasificaciones y resúmenes</h2>
+          <p class="mini">Pega el contenido del archivo <code>puntos_privado.json</code>. No se guarda en ningún archivo público.</p>
+          <form id="f-importar" class="form"><textarea name="json" rows="4" required></textarea><button class="btn-sec">Importar</button></form>
         </section>` : `<section class="caja"><h2>Tu rol</h2><p>${esc(ROL[S.yo.rol])}. Si necesitas otro rol, pídelo a la administración del sitio.</p></section>`}
       </div></div>`;
 
@@ -541,59 +569,62 @@
     };
     $("#f-clave").onsubmit = async (e) => {
       e.preventDefault();
-      if (await intentar(() => D.cambiarClave(new FormData(e.target).get("clave")), "Contraseña actualizada.")) e.target.reset();
+      const f = new FormData(e.target);
+      if (await intentar(() => D.cambiarClave(f.get("actual"), f.get("nueva"), f.get("codigo")), "Contraseña actualizada.")) e.target.reset();
+    };
+    if (!esAdmin()) return;
+    const mostrarEnlace = (caja, t, texto) => {
+      const url = location.origin + location.pathname + "#invitacion=" + t;
+      $(caja).innerHTML = `<div class="enlace-caja"><p class="mini">${texto}</p><code>${esc(url)}</code><button type="button" class="btn-sec" id="${caja.slice(1)}-copiar">Copiar</button></div>`;
+      $(caja + "-copiar").onclick = async () => { try { await navigator.clipboard.writeText(url); aviso("Enlace copiado."); } catch (e) { aviso("Selecciona el enlace y cópialo a mano.", "error"); } };
+    };
+    $("#f-invitar").onsubmit = async (e) => {
+      e.preventDefault();
+      const r = await intentar(() => D.crearInvitacion({ tipo: "alta", rol: new FormData(e.target).get("rol") }));
+      if (r) mostrarEnlace("#enlace-inv", r.invitacion, "Enlace de invitación (una sola vez, 72 horas):");
     };
     $$(".f-rol").forEach((f) => (f.onsubmit = async (e) => {
       e.preventDefault();
       if (await intentar(() => D.editarPerfil(f.dataset.id, { rol: new FormData(f).get("rol") }), "Rol actualizado.")) enrutar();
     }));
-    const q = $("#quitar-mfa");
-    if (q) q.onclick = () => confirmar(q, async () => { if (await intentar(() => D.quitarMfa(q.dataset.id), "Desactivada.")) enrutar(); });
-    const a = $("#activar-mfa");
-    if (a) a.onclick = async () => {
-      const r = await intentar(() => D.inscribirMfa()); if (!r) return;
-      $("#mfa-paso").innerHTML = `<p>1. Escanea este código con tu aplicación:</p>
-        <img class="qr" src="${esc(r.totp.qr_code)}" alt="Código QR para la aplicación de autenticación">
-        <p class="mini">Si no puedes escanearlo, escribe esta clave: <code>${esc(r.totp.secret)}</code></p>
-        <form id="f-mfa-ok" class="form"><label>2. Escribe el código de 6 dígitos<input name="codigo" inputmode="numeric" maxlength="6" required></label>
-        <button class="btn">Confirmar</button></form>`;
-      $("#f-mfa-ok").onsubmit = async (e) => {
-        e.preventDefault();
-        if (await intentar(() => D.verificarMfa(r.id, new FormData(e.target).get("codigo")), "Verificación en dos pasos activada.")) enrutar();
-      };
+    $$("[data-restablecer]").forEach((b) => (b.onclick = async () => {
+      const r = await intentar(() => D.crearInvitacion({ tipo: "restablecer", persona: b.dataset.restablecer }));
+      if (r) mostrarEnlace("#enlace-rst", r.invitacion, "Enlace para restablecer contraseña y app de códigos (una sola vez, 72 horas):");
+    }));
+    $$("[data-activa]").forEach((b) => (b.onclick = () => confirmar(b, async () => {
+      if (await intentar(() => D.editarPerfil(b.dataset.activa, { activa: b.dataset.v === "1" }), "Cuenta actualizada.")) enrutar();
+    })));
+    $("#f-importar").onsubmit = async (e) => {
+      e.preventDefault();
+      let lista; try { lista = JSON.parse(new FormData(e.target).get("json")); } catch (er) { aviso("El texto no es un JSON válido.", "error"); return; }
+      const r = await intentar(() => D.importarPuntos(lista));
+      if (r) { aviso(`Se actualizaron ${r.actualizados} puntos.`); e.target.reset(); }
     };
   }
 
   // --------------------------------------------------------------- Arranque
   async function iniciar() {
-    if (/clave=nueva|bienvenida=1/.test(location.search)) {
-      const s0 = await D.sesion().catch(() => null);
-      if (s0) { vistaNuevaClave(); return; }
-    }
+    const m = location.hash.match(/^#invitacion=([0-9a-f]{48})$/);
+    if (m) { vistaInvitacion(m[1]); return; }
     const s = await D.sesion().catch(() => null);
-    if (!s) { S.yo = null; vistaEntrar(); return; }
-    const nivel = await D.nivelMfa().catch(() => null);
-    if (nivel && nivel.nextLevel === "aal2" && nivel.currentLevel !== "aal2") {
-      const fs = await D.factores(); const f = fs.find((x) => x.status === "verified");
-      if (f) { vistaMfa(f.id); return; }
+    if (!s) {
+      S.yo = null;
+      const est = await D.estado().catch((e) => ({ error: e.message }));
+      if (est.error) { pantallaAcceso(`<p class="error">${esc(est.error)}</p>`); return; }
+      if (!est.instalado) { vistaInstalar(); return; }
+      vistaEntrar(); return;
     }
     S.yo = await D.yo().catch(() => null);
-    if (!S.yo) {
-      pantallaAcceso(`<p class="error">Tu cuenta no tiene acceso a este sitio. Pide a la administración que revise tu invitación.</p><button class="btn-sec" id="s2">Salir</button>`);
-      $("#s2").onclick = async () => { await D.salir(); vistaEntrar(); };
-      return;
-    }
+    if (!S.yo) { vistaEntrar(); return; }
     marco(); enrutar();
   }
 
   if (D.sinServidor) {
-    pantallaAcceso(`<p>El sitio se está configurando. El acceso será solo por invitación; si formas parte del movimiento, la administración te enviará un correo cuando esté listo.</p>`);
+    pantallaAcceso(`<p>El sitio se está configurando. El acceso será solo por invitación; si formas parte del movimiento, la administración te enviará un enlace de invitación.</p>`);
     return;
   }
   window.addEventListener("hashchange", () => { if (S.yo) enrutar(); });
-  D.alCambiarSesion((s, ev) => {
-    if (ev === "PASSWORD_RECOVERY") { history.replaceState(null, "", location.pathname + "?clave=nueva"); vistaNuevaClave(); return; }
-    if (!s && S.yo) { S.yo = null; vistaEntrar(); }
-  });
+  window.addEventListener("hashchange", () => { if (/^#invitacion=/.test(location.hash)) iniciar(); });
+  D.alCambiarSesion((s) => { if (!s && S.yo) { S.yo = null; aviso("Tu sesión terminó. Vuelve a entrar.", "error"); vistaEntrar(); } });
   iniciar();
 })();

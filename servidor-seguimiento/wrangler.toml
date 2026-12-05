@@ -1,0 +1,19 @@
+# Servidor del micrositio de seguimiento (meuami.org/seguimiento/).
+# Es otro Worker, otra base y otro almacén que los del inventario: no se tocan.
+#
+# Secretos (no van aquí; se ponen en el tablero, Settings > Variables and Secrets,
+# o los pide el botón de despliegue):
+#   SECRETO            frase larga y al azar. Firma enlaces y protege contraseñas. No se cambia después.
+#   CLAVE_INSTALACION  frase para crear la primera cuenta de administración. Se puede borrar después.
+
+name = "seguimiento-meuami"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "seguimiento"
+
+[[r2_buckets]]
+binding = "ARCHIVOS"
+bucket_name = "seguimiento-archivos"
