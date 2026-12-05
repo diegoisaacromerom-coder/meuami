@@ -2,7 +2,7 @@
 
 La página ya está publicada en **https://meuami.org/seguimiento/**. Falta su servidor, que vive en Cloudflare, en la misma cuenta del servidor del inventario. Es otro Worker, otra base y otro almacén: no toca nada de lo que ya funciona.
 
-Tiempo: unos 10 minutos. Costo: cero dentro del plan gratuito (10 GB de archivos en R2, 5 GB de base de datos en D1, 100 000 peticiones al día).
+Tiempo: unos 10 minutos. Costo: cero. Los archivos van en Workers KV (1 GB gratis, sin tarjeta, hasta 25 MB por archivo). Si más adelante hace falta más espacio, se activa R2 (10 GB gratis; Cloudflare pide un método de pago) sin perder nada; ver al final.
 
 ## 1. Despliega el servidor con el botón
 
@@ -13,12 +13,10 @@ Abre esta dirección con la sesión de Cloudflare del movimiento:
 Cloudflare:
 
 - copia el servidor a tu cuenta de GitHub (te pide autorizar la primera vez);
-- crea solas la base **D1 `seguimiento`** y el almacén **R2 `seguimiento-archivos`**, y los enlaza;
+- crea solos la base **D1 `seguimiento`** y el almacén de archivos **KV**, y los enlaza;
 - te pide dos **secretos**. Escríbelos y anótalos en tu gestor de contraseñas:
   - `SECRETO`: una frase larga, cinco o seis palabras sin relación entre sí. Protege las contraseñas y firma los enlaces de descarga. **No se cambia después**: si cambia, todas las cuentas tendrían que restablecerse.
   - `CLAVE_INSTALACION`: otra frase distinta. Solo sirve para crear la primera cuenta de administración.
-
-Si Cloudflare te pide **activar R2**, acéptalo. Puede pedir registrar un método de pago aunque no se cobre nada dentro de los 10 GB gratuitos. Sin R2 el sitio funciona, pero no se pueden subir archivos.
 
 ## 2. Comprueba que responde
 
@@ -28,9 +26,9 @@ Al terminar, Cloudflare muestra la dirección del Worker, algo como:
 
 Ábrela con `/api/estado` al final. Debe responder:
 
-    {"ok":true,"instalado":false,"archivos":true,"secreto":true}
+    {"ok":true,"instalado":false,"archivos":"kv","tope_mb":25,"secreto":true}
 
-- `archivos: false` → falta enlazar R2 (ver "Si el botón no funciona", paso 4).
+- `archivos: null` → falta enlazar el almacén (ver "Si el botón no funciona", paso 4).
 - `secreto: false` → falta el secreto `SECRETO` o tiene menos de 20 caracteres.
 
 ## 3. Conecta la página con el servidor
@@ -82,21 +80,30 @@ node carga_inicial.mjs "../Eje2_documentos_por_punto" --eje 2 --prueba      # mu
 node carga_inicial.mjs "../Eje2_documentos_por_punto" --eje 2 --servidor https://seguimiento-meuami.TU-SUBDOMINIO.workers.dev
 ```
 
-Te pide tu usuario, contraseña y código. Las carpetas que empiezan con número de punto (`2.04_...`, `3.1_...`) se asignan a ese punto. Todo entra como uso interno. Se omiten archivos de más de 50 MB y los que ya existen con el mismo nombre en el mismo punto. Antes, quita los datos de autor de los PDF (ver `SEGURIDAD.md`).
+Te pide tu usuario, contraseña y código. Las carpetas que empiezan con número de punto (`2.04_...`, `3.1_...`) se asignan a ese punto. Todo entra como uso interno. Se omiten archivos de más de 25 MB (50 MB con R2) y los que ya existen con el mismo nombre en el mismo punto. Antes, quita los datos de autor de los PDF (ver `SEGURIDAD.md`).
 
 ## Si el botón no funciona
 
 El camino a mano, igual que en la guía del inventario:
 
 1. **Storage & Databases → D1 SQL Database → Create**, nómbrala `seguimiento`.
-2. **R2 Object Storage → Create bucket**, nómbralo `seguimiento-archivos`.
+2. **Storage & Databases → Workers KV → Create**, nómbralo `seguimiento-archivos`.
 3. **Compute (Workers) → Create → Start with Hello World → Deploy**, nómbralo `seguimiento-meuami`. Luego **Edit code**, borra todo, pega el contenido de `servidor-seguimiento/src/index.js` y publica.
 4. **Settings → Bindings → Add**:
    - D1 database: variable `DB`, base `seguimiento`.
-   - R2 bucket: variable `ARCHIVOS`, bucket `seguimiento-archivos`.
+   - KV namespace: variable `ARCHIVOS_KV`, namespace `seguimiento-archivos`.
 5. **Settings → Variables and Secrets → Add**, tipo **Secret**: `SECRETO` y `CLAVE_INSTALACION`.
 
 Las tablas se crean solas la primera vez que alguien llama al servidor.
+
+## Más espacio: pasar a R2
+
+Cuando 1 GB se quede corto o haga falta subir archivos de hasta 50 MB:
+
+1. **R2 Object Storage** → activar (Cloudflare pide un método de pago; dentro de 10 GB no cobra) → **Create bucket** `seguimiento-archivos`.
+2. En el Worker: **Settings → Bindings → Add → R2 bucket**, variable `ARCHIVOS`, bucket `seguimiento-archivos`.
+
+Los archivos nuevos irán a R2 y los ya subidos se siguen leyendo de KV. No hay que mover nada.
 
 ## Respaldos
 

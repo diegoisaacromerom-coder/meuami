@@ -14,6 +14,12 @@ compatibility_date = "2026-01-01"
 binding = "DB"
 database_name = "seguimiento"
 
-[[r2_buckets]]
-binding = "ARCHIVOS"
-bucket_name = "seguimiento-archivos"
+# Archivos en Workers KV: 1 GB gratis, sin tarjeta, hasta 25 MB por archivo.
+[[kv_namespaces]]
+binding = "ARCHIVOS_KV"
+
+# Para tener 10 GB, activa R2 en Cloudflare (pide método de pago; no cobra dentro
+# de los 10 GB) y descomenta estas líneas. Los archivos ya subidos a KV se siguen leyendo.
+# [[r2_buckets]]
+# binding = "ARCHIVOS"
+# bucket_name = "seguimiento-archivos"

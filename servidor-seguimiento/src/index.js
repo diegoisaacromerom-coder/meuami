@@ -89,6 +89,29 @@ const VUELTAS = 310000;
 const TOPE_INTENTOS = 8;
 const CASTIGO = 15 * 60 * 1000;
 
+/* ---------- Almacén de archivos ----------
+   Usa R2 si está enlazado (10 GB gratis, pide activar la suscripción de R2 con
+   un método de pago) o, si no, Workers KV (1 GB gratis, sin tarjeta, máximo
+   25 MB por archivo). Para pasar de KV a R2 basta con enlazar R2: los archivos
+   nuevos irán ahí y los viejos se siguen leyendo de KV. */
+
+const TOPE_KV = 25 * 1024 * 1024;
+const almacen = (env) => env.ARCHIVOS ? "r2" : env.ARCHIVOS_KV ? "kv" : null;
+const topeArchivo = (env) => (almacen(env) === "kv" ? TOPE_KV : TOPE_ARCHIVO);
+async function guardarObjeto(env, llave, datos, mime) {
+  if (env.ARCHIVOS) return env.ARCHIVOS.put(llave, datos, { httpMetadata: { contentType: mime } });
+  return env.ARCHIVOS_KV.put(llave, datos);
+}
+async function leerObjeto(env, llave) {
+  if (env.ARCHIVOS) { const o = await env.ARCHIVOS.get(llave); if (o) return o.body; }
+  if (env.ARCHIVOS_KV) return env.ARCHIVOS_KV.get(llave, { type: "stream" });
+  return null;
+}
+async function borrarObjeto(env, llave) {
+  if (env.ARCHIVOS) await env.ARCHIVOS.delete(llave);
+  if (env.ARCHIVOS_KV) await env.ARCHIVOS_KV.delete(llave);
+}
+
 /* ---------- Utilidades ---------- */
 
 const ORIGENES = ["https://meuami.org", "https://www.meuami.org"];
@@ -238,7 +261,7 @@ const exigirAdmin = (yo) => { if (yo.rol !== "admin") falla(403, "Solo la admini
 
 async function estado(pet, env) {
   const f = await env.DB.prepare("SELECT COUNT(*) AS n FROM personas WHERE activa = 1").first();
-  return { ok: true, instalado: f.n > 0, archivos: !!env.ARCHIVOS, secreto: !!(env.SECRETO && env.SECRETO.length >= 20) };
+  return { ok: true, instalado: f.n > 0, archivos: almacen(env), tope_mb: Math.round(topeArchivo(env) / 1048576), secreto: !!(env.SECRETO && env.SECRETO.length >= 20) };
 }
 
 // Crea la primera cuenta de administración. Solo funciona mientras no exista
@@ -376,10 +399,10 @@ async function descargar(pet, env, id) {
   if (!/^\d+$/.test(e) || Number(e) < Date.now()) falla(410, "El enlace caducó. Vuelve a pedir la descarga desde el sitio.");
   if (!mismaClave(f, await hmacHex(secreto(env), "descarga:" + id + ":" + e))) falla(403, "Enlace no válido.");
   const a = await env.DB.prepare("SELECT nombre, llave, mime FROM archivos WHERE id = ?1").bind(id).first();
-  if (!a || !env.ARCHIVOS) falla(404, "No existe ese archivo.");
-  const obj = await env.ARCHIVOS.get(a.llave);
-  if (!obj) falla(404, "No existe ese archivo.");
-  return new Response(obj.body, {
+  if (!a) falla(404, "No existe ese archivo.");
+  const cuerpoArchivo = await leerObjeto(env, a.llave);
+  if (!cuerpoArchivo) falla(404, "No existe ese archivo.");
+  return new Response(cuerpoArchivo, {
     headers: {
       "Content-Type": a.mime,
       "Content-Disposition": "attachment; filename*=UTF-8''" + encodeURIComponent(a.nombre),
@@ -577,7 +600,8 @@ async function verArchivos(pet, env) {
 
 async function subirArchivo(pet, env, quien) {
   exigirEditor(quien);
-  if (!env.ARCHIVOS) falla(501, "El servidor no tiene conectado el almacén de archivos (R2).");
+  if (!almacen(env)) falla(501, "El servidor no tiene conectado un almacén de archivos (R2 o KV).");
+  const tope = topeArchivo(env), topeMb = Math.round(tope / 1048576);
   const u = new URL(pet.url).searchParams;
   const nombre = texto(u.get("nombre"), 160).replace(/[\\/\u0000-\u001f]/g, "_");
   const ext = (nombre.split(".").pop() || "").toLowerCase();
@@ -591,17 +615,17 @@ async function subirArchivo(pet, env, quien) {
   const tipo = elegir(u.get("tipo") || "otro", TIPO_ARCHIVO, "tipo");
   const uso = elegir(u.get("uso") || "interno", USO, "uso");
   const largo = Number(pet.headers.get("Content-Length") || 0);
-  if (largo > TOPE_ARCHIVO) falla(413, "El archivo pasa de 50 MB.");
+  if (largo > tope) falla(413, `El archivo pasa de ${topeMb} MB.`);
   const datos = await pet.arrayBuffer();
   if (!datos.byteLength) falla(400, "El archivo llegó vacío.");
-  if (datos.byteLength > TOPE_ARCHIVO) falla(413, "El archivo pasa de 50 MB.");
+  if (datos.byteLength > tope) falla(413, `El archivo pasa de ${topeMb} MB.`);
   const id = nuevoId();
   const llave = `${eje}/${punto || "general"}/${id}.${ext}`;
-  await env.ARCHIVOS.put(llave, datos, { httpMetadata: { contentType: MIME[ext] } });
+  await guardarObjeto(env, llave, datos, MIME[ext]);
   try {
     await env.DB.prepare("INSERT INTO archivos (id, punto_id, eje, nombre, llave, tipo, uso, tamano, mime, subido_por, creado) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)")
       .bind(id, punto, eje, nombre, llave, tipo, uso, datos.byteLength, MIME[ext], quien.id, ahora()).run();
-  } catch (e) { await env.ARCHIVOS.delete(llave); throw e; }
+  } catch (e) { await borrarObjeto(env, llave); throw e; }
   return { id, punto_id: punto, eje, nombre, tipo, uso, tamano: datos.byteLength, subido_por: quien.id, creado: ahora() };
 }
 
@@ -624,7 +648,7 @@ async function borrarArchivo(pet, env, quien) {
   const usado = await env.DB.prepare("SELECT id FROM compromisos WHERE evidencia_archivo = ?1").bind(texto(c.id, 64)).first();
   if (usado) falla(409, "Ese archivo es evidencia de un compromiso. Cambia primero la evidencia.");
   await env.DB.prepare("DELETE FROM archivos WHERE id = ?1").bind(texto(c.id, 64)).run();
-  if (env.ARCHIVOS) await env.ARCHIVOS.delete(a.llave);
+  await borrarObjeto(env, a.llave);
   return { ok: true };
 }
 

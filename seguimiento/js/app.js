@@ -394,7 +394,7 @@
   function formSubir(eje, puntoId) {
     return `<details class="plegable"><summary>Subir archivo</summary>
       <form id="f-subir" class="form" data-eje="${eje}" data-punto="${esc(puntoId || "")}">
-        <label>Archivo (máximo 50 MB)<input type="file" name="archivo" required></label>
+        <label>Archivo (máximo 25 MB)<input type="file" name="archivo" required></label>
         <div class="fila2">
           <label>Tipo<select name="tipo">${opciones(TARCH, "analisis")}</select></label>
           <label>Uso<select name="uso">${opciones(USO, "interno")}</select></label>
@@ -412,7 +412,7 @@
       const fd = new FormData(f);
       let archivo = fd.get("archivo");
       if (!archivo || !archivo.size) return;
-      if (archivo.size > 52428800) { aviso("El archivo supera 50 MB.", "error"); return; }
+      if (archivo.size > 26214400) { aviso("El archivo supera 25 MB. Comprímelo o divídelo.", "error"); return; }
       archivo = await limpiarImagen(archivo);
       const meta = { eje: Number(fd.get("eje") || f.dataset.eje), punto_id: f.dataset.punto || null, tipo: fd.get("tipo"), uso: fd.get("uso") };
       f.querySelector("button").disabled = true;
