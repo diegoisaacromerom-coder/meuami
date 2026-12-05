@@ -9,4 +9,6 @@ window.CONFIG = {
   ORGANIZACION: "Movimiento Estudiantil UAM-I",
   // true solo para probar en tu computadora; en el dominio público, false.
   PERMITIR_DEMO: false,
+  // Puntos que no se muestran en el sitio (siguen guardados en la base).
+  PUNTOS_OCULTOS: ["3.2", "3.3", "3.5"],
 };

@@ -189,7 +189,8 @@
   async function cargarBase() {
     const [perfiles, puntos] = await Promise.all([D.perfiles(), D.puntos()]);
     S.perfiles = Object.fromEntries(perfiles.map((p) => [p.id, p]));
-    S.puntos = puntos;
+    const ocultos = C.PUNTOS_OCULTOS || [];
+    S.puntos = puntos.filter((p) => !ocultos.includes(p.id));
   }
 
   async function enrutar() {
