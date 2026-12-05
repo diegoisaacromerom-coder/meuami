@@ -151,7 +151,7 @@
       <header class="barra">
         <a class="marca" href="#/"><span class="marca-sobre">${esc(C.ORGANIZACION)}</span><span class="marca-titulo">${esc(C.NOMBRE_SITIO)}</span></a>
         <nav class="menu">
-          <a href="#/" data-ruta="">Tablero</a><a href="#/calendario" data-ruta="calendario">Calendario</a>
+          <a class="volver" href="/">← meuami.org</a><a href="#/" data-ruta="">Tablero</a><a href="#/calendario" data-ruta="calendario">Calendario</a>
           <a href="#/mesas" data-ruta="mesas">Mesas</a>
           <a href="#/perfil" data-ruta="perfil">${esc(S.yo.alias)} · ${esc(ROL[S.yo.rol])}</a>
           <button class="btn-sec" id="salir">Salir</button>
@@ -550,6 +550,15 @@
           : `<p>Desactivada: entras solo con usuario y contraseña. Activarla protege tu cuenta si alguien llega a conocer tu contraseña.</p>
             <button class="btn-sec" id="activar-cod">Activar</button><div id="paso-cod"></div>`}
         </section>
+        ${puedeEditar() ? `<section class="caja"><h2>Subir una carpeta de documentos</h2>
+          <p class="mini">Elige la carpeta descomprimida de un eje. Cada subcarpeta que empieza con número de punto (2.04_…, 3.1_…) se asigna a ese punto; lo demás queda como documento general del eje. Todo entra como uso interno. Se saltan los archivos de más de 25 MB y los que ya existen.</p>
+          <form id="f-carpeta" class="form">
+            <label>Carpeta<input type="file" name="carpeta" webkitdirectory multiple required></label>
+            <label>Eje para los documentos generales<select name="eje"><option value="2">Eje 2</option><option value="3">Eje 3</option></select></label>
+            <button class="btn">Subir carpeta</button>
+          </form>
+          <div id="carga-estado"></div>
+        </section>` : ""}
       </div><div class="col">
         ${esAdmin() ? `
         <section class="caja"><h2>Invitar a alguien</h2>
@@ -614,6 +623,8 @@
       const f = new FormData(e.target);
       if (await intentar(() => D.cambiarClave(f.get("actual"), f.get("nueva"), f.get("codigo")), "Contraseña actualizada.")) e.target.reset();
     };
+    const fc = $("#f-carpeta");
+    if (fc) fc.onsubmit = async (e) => { e.preventDefault(); await subirCarpeta(fc); };
     if (!esAdmin()) return;
     const mostrarEnlace = (caja, t, texto) => {
       const url = location.origin + location.pathname + "#invitacion=" + t;
@@ -654,6 +665,54 @@
       const r = await intentar(() => D.importarPuntos(lista));
       if (r) { aviso(`Se actualizaron ${r.actualizados} puntos.`); e.target.reset(); }
     };
+  }
+
+  // Carga de una carpeta completa, con las mismas reglas de herramientas/carga_inicial.mjs.
+  const ADMITIDAS = /\.(pdf|jpe?g|png|webp|gif|docx?|xlsx?|pptx|odt|txt|csv|md|zip|mp3|m4a|mp4)$/i;
+  function destinoDe(ruta, ejeGeneral) {
+    const partes = ruta.split("/").slice(0, -1);
+    for (const parte of partes) {
+      const m = parte.match(/^(\d)\.(\d{1,2})(?=_|$)/);
+      if (m && S.puntos.some((p) => p.id === `${m[1]}.${Number(m[2])}`)) return { eje: Number(m[1]), punto_id: `${m[1]}.${Number(m[2])}` };
+    }
+    return { eje: ejeGeneral, punto_id: null };
+  }
+  function tipoDe(n) {
+    n = n.toLowerCase();
+    if (/minuta|acta|acuerdo/.test(n)) return "minuta";
+    if (/oficio|respuesta|constancia|contrato|licitaci|asf|contingencia|informe20|lp-/.test(n)) return "oficial";
+    if (/presentaci|\.pptx$/.test(n)) return "presentacion";
+    if (/foto|\.jpe?g$|\.png$|\.webp$/.test(n)) return "evidencia";
+    if (/analisis|informe|ficha|cuestionamiento|exigencia|seguimiento/.test(n)) return "analisis";
+    return "otro";
+  }
+  async function subirCarpeta(form) {
+    const archivos = Array.from(form.querySelector("input[type=file]").files);
+    const ejeGeneral = Number(new FormData(form).get("eje"));
+    const caja = $("#carga-estado"), btn = form.querySelector("button");
+    if (!archivos.length) return;
+    const existentes = new Set((await D.archivos().catch(() => [])).map((a) => `${a.punto_id || "g" + a.eje}|${a.nombre}`));
+    const tope = 25 * 1024 * 1024;
+    let ok = 0, saltados = 0, errores = 0;
+    caja.innerHTML = `<p class="mini" id="carga-prog"></p><div class="carga-lista" id="carga-lista"></div>`;
+    const prog = $("#carga-prog"), lista = $("#carga-lista");
+    const linea = (t, cls) => { const d = document.createElement("div"); d.textContent = t; if (cls) d.className = cls; lista.prepend(d); };
+    btn.disabled = true;
+    for (let i = 0; i < archivos.length; i++) {
+      const f = archivos[i], ruta = f.webkitRelativePath || f.name;
+      prog.textContent = `Subiendo ${i + 1} de ${archivos.length} · listos ${ok} · saltados ${saltados} · errores ${errores}`;
+      if (/(^|\/)(\.|__MACOSX)/.test(ruta) || !ADMITIDAS.test(f.name)) { saltados++; continue; }
+      if (f.size > tope) { saltados++; linea(`Saltado (más de 25 MB): ${ruta}`, "rojo"); continue; }
+      const d = destinoDe(ruta, ejeGeneral);
+      if (existentes.has(`${d.punto_id || "g" + d.eje}|${f.name}`)) { saltados++; continue; }
+      try {
+        await D.subirArchivo(await limpiarImagen(f), { ...d, tipo: tipoDe(f.name), uso: "interno" });
+        ok++; linea(`✓ ${d.punto_id ? "Punto " + d.punto_id : "General Eje " + d.eje}: ${f.name}`);
+      } catch (e) { errores++; linea(`Error en ${ruta}: ${e.message}`, "rojo"); }
+    }
+    prog.textContent = `Listo. Subidos ${ok} · saltados ${saltados} · errores ${errores}.`;
+    btn.disabled = false;
+    aviso(`Carga terminada: ${ok} archivos subidos.`);
   }
 
   // --------------------------------------------------------------- Arranque
