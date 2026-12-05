@@ -251,3 +251,13 @@ details > summary.h2-sum { cursor: pointer; font-weight: 700; color: var(--oscur
 .entre h2 { margin: 0; }
 @media (max-width: 900px) { .menu #salir { display: none; } }
 .caja > .plegable:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+
+/* Fondo: mural de la Unidad, difuminado */
+:root { --velo: linear-gradient(180deg, rgba(244,243,239,.52) 0%, rgba(244,243,239,.7) 50%, rgba(244,243,239,.8) 100%); --vidrio: rgba(255,255,255,.86); }
+@media (prefers-color-scheme: dark) { :root { --velo: linear-gradient(180deg, rgba(21,21,20,.8) 0%, rgba(21,21,20,.9) 45%, rgba(21,21,20,.94) 100%); --vidrio: rgba(30,30,28,.86); } }
+body { background: var(--claro); }
+.fondo { position: fixed; inset: 0; z-index: -1; background: var(--velo), url("../img/fondo.jpg") center 30% / cover no-repeat; }
+.caja, .kpi, .tarjeta { background: var(--vidrio); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+.barra { background: linear-gradient(90deg, rgba(7,16,23,.9) 0%, rgba(7,16,23,.78) 55%, rgba(7,16,23,.7) 100%), url("../img/fondo.jpg") center 35% / cover no-repeat; }
+.acceso { background: linear-gradient(180deg, rgba(7,16,23,.25) 0%, rgba(7,16,23,.55) 100%), url("../img/fondo.jpg") center / cover no-repeat; }
+.acceso-caja { background: var(--vidrio); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
