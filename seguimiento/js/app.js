@@ -57,20 +57,23 @@
 
   function vistaEntrar() {
     pantallaAcceso(`
-      ${D.demo ? `<p class="nota-demo">Modo demostración: escribe cualquier usuario, contraseña y código de 6 dígitos. Los datos solo se guardan en este navegador.</p>` : ""}
+      ${D.demo ? `<p class="nota-demo">Modo demostración: escribe cualquier usuario y contraseña. Los datos solo se guardan en este navegador.</p>` : ""}
       <form id="f-entrar" class="form">
         <label>Usuario<input name="usuario" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
         <label>Contraseña<input type="password" name="clave" autocomplete="current-password" required></label>
-        ${campoCodigo("Código de 6 dígitos de tu app de autenticación")}
+        <div id="caja-codigo" hidden>${campoCodigo("Código de 6 dígitos de tu app")}</div>
         <button class="btn">Entrar</button>
       </form>
-      <p class="pie-acceso">El acceso es solo por invitación. Si olvidaste tu contraseña o cambiaste de teléfono, pide a la administración un enlace para restablecer tu cuenta.</p>`);
+      <p class="pie-acceso">El acceso es solo con cuenta del movimiento. Si olvidaste tu contraseña, pide a la administración un enlace para restablecerla.</p>`);
+    const caja = $("#caja-codigo"), cod = caja.querySelector("input");
+    cod.required = false;
     $("#f-entrar").onsubmit = async (e) => {
       e.preventDefault();
       const f = new FormData(e.target), btn = e.target.querySelector("button");
       btn.disabled = true; btn.textContent = "Verificando…";
       const r = await intentar(() => D.entrar(f.get("usuario"), f.get("clave"), f.get("codigo")));
       btn.disabled = false; btn.textContent = "Entrar";
+      if (r && r.requiere_codigo) { caja.hidden = false; cod.required = true; cod.focus(); aviso("Tu cuenta tiene app de códigos: escribe el código de 6 dígitos."); return; }
       if (r) iniciar();
     };
   }
@@ -103,7 +106,7 @@
     catch (e) { pantallaAcceso(`<p class="error">${esc(e.message)}</p><a class="btn-sec" href="${esc(location.pathname)}">Ir al inicio</a>`); return; }
     const alta = inv.tipo === "alta";
     pantallaAcceso(`
-      <p>${alta ? `Te invitaron con rol de <b>${esc(ROL[inv.rol] || inv.rol)}</b>. Elige tu usuario y contraseña.` : `Restablecer la cuenta <b>${esc(inv.usuario)}</b>: elige una contraseña nueva y vuelve a cargar la app de códigos.`}</p>
+      <p>${alta ? `Te invitaron con rol de <b>${esc(ROL[inv.rol] || inv.rol)}</b>. Elige tu usuario y contraseña.` : `Restablecer la cuenta <b>${esc(inv.usuario)}</b>: elige una contraseña nueva.`}</p>
       <form id="f-inv" class="form">
         ${alta ? `<label>Usuario (para entrar; minúsculas, números, punto o guion)<input name="usuario" pattern="[a-z0-9._\\-]{3,40}" autocapitalize="none" spellcheck="false" autocomplete="username" required></label>
         <label>Alias (como te verán los demás; no uses tu nombre completo)<input name="alias" maxlength="40" required></label>` : ""}
@@ -119,7 +122,7 @@
       const btn = e.target.querySelector("button"); btn.disabled = true; btn.textContent = "Preparando…";
       const r = await intentar(() => D.aceptarInvitacion(t, { usuario: f.get("usuario"), alias: f.get("alias"), clave: f.get("clave") }));
       btn.disabled = false; btn.textContent = "Continuar";
-      if (r) pasoCodigo(t, r);
+      if (r) { aviso("Cuenta lista."); iniciar(); }
     };
   }
 
@@ -539,9 +542,14 @@
           <form id="f-clave" class="form">
             <label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
             <label>Contraseña nueva (mínimo 12 caracteres)<input type="password" name="nueva" minlength="12" autocomplete="new-password" required></label>
-            ${campoCodigo("Código de 6 dígitos de tu app")}
-            <button class="btn">Cambiar contraseña</button></form>
-          <p class="mini">Si perdiste el teléfono con la app de códigos, pide a la administración un enlace para restablecer tu cuenta.</p></section>
+            ${S.yo.con_codigo ? campoCodigo("Código de 6 dígitos de tu app") : ""}
+            <button class="btn">Cambiar contraseña</button></form></section>
+        <section class="caja"><h2>App de códigos (opcional)</h2>
+          ${S.yo.con_codigo ? `<p>Activada: al entrar se te pide el código de 6 dígitos.</p>
+            <form id="f-quitar-cod" class="form"><label>Tu contraseña para quitarla<input type="password" name="clave" autocomplete="current-password" required></label><button class="btn-sec">Quitar app de códigos</button></form>`
+          : `<p>Desactivada: entras solo con usuario y contraseña. Activarla protege tu cuenta si alguien llega a conocer tu contraseña.</p>
+            <button class="btn-sec" id="activar-cod">Activar</button><div id="paso-cod"></div>`}
+        </section>
       </div><div class="col">
         ${esAdmin() ? `
         <section class="caja"><h2>Invitar a alguien</h2>
@@ -585,6 +593,22 @@
       e.preventDefault();
       if (await intentar(() => D.editarPerfil(S.yo.id, { alias: new FormData(e.target).get("alias").trim() }), "Alias guardado.")) iniciar();
     };
+    const fq = $("#f-quitar-cod");
+    if (fq) fq.onsubmit = async (e) => {
+      e.preventDefault();
+      if (await intentar(() => D.quitarCodigo(new FormData(fq).get("clave")), "App de códigos quitada.")) iniciar();
+    };
+    const ac = $("#activar-cod");
+    if (ac) ac.onclick = async () => {
+      const r = await intentar(() => D.activarCodigo()); if (!r) return;
+      $("#paso-cod").innerHTML = `<p>Escanea el código con Aegis, 2FAS o Google Authenticator:</p><div class="qr">${qrSvg(r.uri)}</div>
+        <p class="mini">O agrega la clave a mano: <code>${esc(r.secreto)}</code></p>
+        <form id="f-act-cod" class="form">${campoCodigo("Código de 6 dígitos")}<button class="btn">Confirmar</button></form>`;
+      $("#f-act-cod").onsubmit = async (e) => {
+        e.preventDefault();
+        if (await intentar(() => D.activarCodigo(r.secreto, new FormData(e.target).get("codigo")), "App de códigos activada.")) iniciar();
+      };
+    };
     $("#f-clave").onsubmit = async (e) => {
       e.preventDefault();
       const f = new FormData(e.target);
@@ -604,11 +628,7 @@
       btn.disabled = false; btn.textContent = "Crear cuenta";
       if (!r) return;
       e.target.reset();
-      $("#cuenta-nueva").innerHTML = `<div class="enlace-caja">
-        <p><b>Cuenta ${esc(r.usuario)} creada.</b> Para entrar, cada persona necesita el usuario, la contraseña y agregar esta clave a su app de códigos (escaneando el QR o escribiendo la clave a mano):</p>
-        <div class="qr">${qrSvg(r.uri)}</div>
-        <code>${esc(r.secreto)}</code>
-        <p class="mini">Esta clave solo se muestra ahora. Cópiala y pásala por Signal o en persona, nunca por un grupo. La cuenta aparecerá en Integrantes al recargar.</p></div>`;
+      $("#cuenta-nueva").innerHTML = `<div class="enlace-caja"><p><b>Cuenta ${esc(r.usuario)} creada.</b> Para entrar solo necesitan el usuario y la contraseña. Pásalos por Signal o en persona, nunca por un grupo. La cuenta aparecerá en Integrantes al recargar.</p></div>`;
       const lista = await D.perfiles().catch(() => null);
       if (lista) S.perfiles = Object.fromEntries(lista.map((p) => [p.id, p]));
     };

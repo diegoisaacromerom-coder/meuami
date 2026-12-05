@@ -36,13 +36,11 @@ async function api(ruta, { metodo = "GET", cuerpo, ficha, crudo, tipo } = {}) {
 async function cuentaPorInvitacion(t, usuario, alias, clave) {
   const sal = hex(wc.getRandomValues(new Uint8Array(16)));
   const a = await api("/api/invitacion/aceptar", { cuerpo: { t, usuario, alias, sal, derivada: await derivar(clave, sal) } });
-  if (a.s !== 200) return { a };
-  const c = await api("/api/invitacion/confirmar", { cuerpo: { t, codigo: await totp(a.j.secreto) } });
-  return { a, c, secreto: a.j.secreto, ficha: c.j && c.j.ficha };
+  return { a, c: a, ficha: a.j && a.j.ficha };
 }
 async function entrar(usuario, clave, secreto) {
   const s = await api("/api/sal", { cuerpo: { usuario } });
-  return api("/api/ingreso", { cuerpo: { usuario, derivada: await derivar(clave, s.j.sal, s.j.vueltas), codigo: await totp(secreto) } });
+  return api("/api/ingreso", { cuerpo: { usuario, derivada: await derivar(clave, s.j.sal, s.j.vueltas), codigo: secreto ? await totp(secreto) : "" } });
 }
 
 console.log("Instalación");
@@ -56,9 +54,18 @@ ok((await api("/api/estado")).j.instalado === true, "estado: instalado");
 ok((await api("/api/instalar", { cuerpo: { clave: CLAVE_INSTALACION } })).s === 409, "no se puede instalar dos veces");
 
 console.log("Ingreso");
-ok((await entrar("coord.eje2", "contrasena-admin-larga", admin.secreto)).s === 200, "entra con usuario, contraseña y código");
-const malo = await (async () => { const s = await api("/api/sal", { cuerpo: { usuario: "coord.eje2" } }); return api("/api/ingreso", { cuerpo: { usuario: "coord.eje2", derivada: await derivar("otra", s.j.sal), codigo: await totp(admin.secreto) } }); })();
-ok(malo.s === 401, "contraseña mala se rechaza");
+const e1 = await entrar("coord.eje2", "contrasena-admin-larga");
+ok(e1.s === 200 && e1.j.ficha, "entra solo con usuario y contraseña");
+ok((await entrar("coord.eje2", "otra-contrasena")).s === 401, "contraseña mala se rechaza");
+const act = await api("/api/codigo/activar", { cuerpo: {}, ficha: admin.ficha });
+ok((await api("/api/codigo/activar", { cuerpo: { secreto: act.j.secreto, codigo: "000000" }, ficha: admin.ficha })).s === 401, "activar app de códigos con código malo se rechaza");
+ok((await api("/api/codigo/activar", { cuerpo: { secreto: act.j.secreto, codigo: await totp(act.j.secreto) }, ficha: admin.ficha })).s === 200, "activa la app de códigos (opcional)");
+const sinCod = await entrar("coord.eje2", "contrasena-admin-larga");
+ok(sinCod.s === 200 && sinCod.j.requiere_codigo && !sinCod.j.ficha, "con app activada, pide el código");
+ok((await entrar("coord.eje2", "contrasena-admin-larga", act.j.secreto)).j.ficha, "entra con contraseña y código");
+const salA = (await api("/api/sal", { cuerpo: { usuario: "coord.eje2" } })).j;
+ok((await api("/api/codigo/quitar", { cuerpo: { derivada_actual: await derivar("contrasena-admin-larga", salA.sal) }, ficha: admin.ficha })).s === 200, "quita la app de códigos con su contraseña");
+ok((await entrar("coord.eje2", "contrasena-admin-larga")).j.ficha, "vuelve a entrar sin código");
 const s1 = await api("/api/sal", { cuerpo: { usuario: "nadie" } }), s2 = await api("/api/sal", { cuerpo: { usuario: "nadie" } });
 ok(s1.j.sal === s2.j.sal && /^[0-9a-f]{32}$/.test(s1.j.sal), "usuario inexistente recibe sal falsa estable");
 ok((await api("/api/puntos")).s === 401, "sin sesión no se ven los puntos");
@@ -68,6 +75,9 @@ const invE = await api("/api/invitaciones", { cuerpo: { tipo: "alta", rol: "edit
 const ed = await cuentaPorInvitacion(invE.j.invitacion, "edit.uno", "Editor uno", "contrasena-editor-1");
 ok(ed.ficha, "cuenta de edición creada por invitación");
 ok((await cuentaPorInvitacion(invE.j.invitacion, "otro", "Otro", "x".repeat(12))).a.s === 410, "una invitación usada no sirve dos veces");
+const cg = await api("/api/personas/crear", { cuerpo: { usuario: "comision.ejes", alias: "Comisión", rol: "lector", sal: "ab".repeat(16), derivada: await derivar("clave-compartida-1", "ab".repeat(16)) }, ficha: admin.ficha });
+ok(cg.s === 200, "administración crea una cuenta directamente");
+ok((await entrar("comision.ejes", "clave-compartida-1")).j.ficha, "la cuenta creada entra con usuario y contraseña");
 const invL = await api("/api/invitaciones", { cuerpo: { rol: "lector" }, ficha: admin.ficha });
 const lec = await cuentaPorInvitacion(invL.j.invitacion, "lect.uno", "Lector uno", "contrasena-lector-1");
 ok(lec.ficha, "cuenta de lectura creada");
@@ -76,7 +86,7 @@ const yoL = (await api("/api/yo", { ficha: lec.ficha })).j;
 ok((await api("/api/personas/editar", { cuerpo: { id: yoL.id, rol: "admin" }, ficha: lec.ficha })).s === 403, "lectura no puede subirse el rol");
 ok((await api("/api/personas/editar", { cuerpo: { id: yoL.id, alias: "Lectora" }, ficha: lec.ficha })).s === 200, "cada quien cambia su alias");
 const pl = (await api("/api/personas", { ficha: lec.ficha })).j;
-ok(pl.length === 3 && pl.every((p) => p.usuario === undefined), "lectura ve alias y rol, no usuarios");
+ok(pl.length === 4 && pl.every((p) => p.usuario === undefined), "lectura ve alias y rol, no usuarios");
 
 console.log("Puntos, compromisos y evidencia");
 const pts = (await api("/api/puntos", { ficha: lec.ficha })).j;
@@ -122,11 +132,10 @@ const rst = await api("/api/invitaciones", { cuerpo: { tipo: "restablecer", pers
 const vi = await api("/api/invitacion?t=" + rst.j.invitacion);
 ok(vi.j.tipo === "restablecer" && vi.j.usuario === "edit.uno", "enlace de restablecer identifica la cuenta");
 const salN = hex(wc.getRandomValues(new Uint8Array(16)));
-const ac = await api("/api/invitacion/aceptar", { cuerpo: { t: rst.j.invitacion, sal: salN, derivada: await derivar("nueva-contrasena-ed", salN) } });
-const cf = await api("/api/invitacion/confirmar", { cuerpo: { t: rst.j.invitacion, codigo: await totp(ac.j.secreto) } });
-ok(cf.s === 200, "restablecer confirma con el código nuevo");
+const cf = await api("/api/invitacion/aceptar", { cuerpo: { t: rst.j.invitacion, sal: salN, derivada: await derivar("nueva-contrasena-ed", salN) } });
+ok(cf.s === 200 && cf.j.ficha, "restablecer deja la contraseña nueva y abre sesión");
 ok((await api("/api/yo", { ficha: ed.ficha })).s === 401, "las sesiones anteriores se cierran al restablecer");
-ok((await entrar("edit.uno", "nueva-contrasena-ed", ac.j.secreto)).s === 200, "entra con la contraseña nueva");
+ok((await entrar("edit.uno", "nueva-contrasena-ed")).j.ficha, "entra con la contraseña nueva");
 ok((await api("/api/personas/editar", { cuerpo: { id: yoL.id, activa: false }, ficha: admin.ficha })).s === 200, "administración desactiva una cuenta");
 ok((await api("/api/puntos", { ficha: lec.ficha })).s === 401, "la cuenta desactivada pierde su sesión");
 const yoA = (await api("/api/yo", { ficha: admin.ficha })).j;

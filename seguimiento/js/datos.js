@@ -55,19 +55,24 @@
       async entrar(usuario, clave, codigo) {
         usuario = usuario.trim().toLowerCase();
         const s = await api("/api/sal", { cuerpo: { usuario } });
-        const r = await api("/api/ingreso", { cuerpo: { usuario, derivada: await derivar(clave, s.sal, s.vueltas), codigo } });
-        fijarFicha(r.ficha, r.expira); return r;
+        const r = await api("/api/ingreso", { cuerpo: { usuario, derivada: await derivar(clave, s.sal, s.vueltas), codigo: codigo || "" } });
+        if (r.ficha) fijarFicha(r.ficha, r.expira);
+        return r;
       },
       async salir() { try { await api("/api/salir", { cuerpo: {} }); } catch (e) { /* igual se cierra */ } fijarFicha(null, null); },
       async instalar(clave) { return (await api("/api/instalar", { cuerpo: { clave } })).invitacion; },
       async verInvitacion(t) { return api("/api/invitacion?t=" + encodeURIComponent(t)); },
       async aceptarInvitacion(t, { usuario, alias, clave }) {
         const sal = salNueva();
-        return api("/api/invitacion/aceptar", { cuerpo: { t, usuario: (usuario || "").trim().toLowerCase(), alias, sal, derivada: await derivar(clave, sal) } });
+        const r = await api("/api/invitacion/aceptar", { cuerpo: { t, usuario: (usuario || "").trim().toLowerCase(), alias, sal, derivada: await derivar(clave, sal) } });
+        if (r.ficha) fijarFicha(r.ficha, r.expira);
+        return r;
       },
-      async confirmarInvitacion(t, codigo) {
-        const r = await api("/api/invitacion/confirmar", { cuerpo: { t, codigo } });
-        fijarFicha(r.ficha, r.expira); return r;
+      async activarCodigo(secreto, codigo) { return api("/api/codigo/activar", { cuerpo: secreto ? { secreto, codigo } : {} }); },
+      async quitarCodigo(clave) {
+        const yo = await this.yo();
+        const s = await api("/api/sal", { cuerpo: { usuario: yo.usuario } });
+        return api("/api/codigo/quitar", { cuerpo: { derivada_actual: await derivar(clave, s.sal, s.vueltas) } });
       },
       async cambiarClave(actual, nueva, codigo) {
         const yo = await this.yo();
@@ -167,7 +172,8 @@
       async instalar() { throw new Error("En modo demostración no hay instalación."); },
       async verInvitacion() { throw new Error("En modo demostración los enlaces de invitación no funcionan."); },
       async aceptarInvitacion() { throw new Error("En modo demostración los enlaces de invitación no funcionan."); },
-      async confirmarInvitacion() { throw new Error("En modo demostración los enlaces de invitación no funcionan."); },
+      async activarCodigo() { throw new Error("En modo demostración no hay app de códigos."); },
+      async quitarCodigo() { return true; },
       async cambiarClave() { return true; },
       async yo() { return db.sesion ? { ...YO, alias: db.perfiles[0].alias } : null; },
       async perfiles() { return db.perfiles.map((p) => ({ ...p })); },
@@ -175,7 +181,7 @@
       async crearInvitacion() { return { invitacion: "0".repeat(48), expira: new Date(Date.now() + 72 * 3600e3).toISOString() }; },
       async crearCuenta({ usuario, alias, rol }) {
         db.perfiles.push({ id: uid(), usuario, alias, rol, activa: 1 }); guardar();
-        return { usuario, secreto: "DEMODEMODEMODEMODEMODEMODEMODEMO", uri: "otpauth://totp/Demo:" + usuario + "?secret=DEMODEMODEMODEMODEMODEMODEMODEMO" };
+        return { ok: true, usuario };
       },
 
       async puntos() { return db.puntos.map((p) => ({ ...p })).sort((a, b) => a.eje - b.eje || a.orden - b.orden); },

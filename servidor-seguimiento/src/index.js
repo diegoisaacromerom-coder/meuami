@@ -247,7 +247,7 @@ async function quienEs(pet, env) {
   const trae = pet.headers.get("X-Sesion") || "";
   if (!/^[0-9a-f]{64}$/.test(trae)) return null;
   const f = await env.DB.prepare(
-    "SELECT p.id, p.usuario, p.alias, p.rol, f.expira FROM fichas f JOIN personas p ON p.id = f.persona WHERE f.ficha = ?1 AND p.activa = 1"
+    "SELECT p.id, p.usuario, p.alias, p.rol, p.totp <> '' AS con_codigo, f.expira FROM fichas f JOIN personas p ON p.id = f.persona WHERE f.ficha = ?1 AND p.activa = 1"
   ).bind(await sha256Hex(trae)).first();
   if (!f || new Date(f.expira) <= new Date()) return null;
   return f;
@@ -299,67 +299,38 @@ async function verInvitacion(pet, env) {
   return { ok: true, tipo: inv.tipo, rol: inv.rol, usuario };
 }
 
-// Paso 1 de la invitación: elige usuario, alias y contraseña. Recibe el secreto
-// para la app de códigos. La cuenta no se activa hasta confirmar un código.
+// Invitación o restablecimiento: la persona elige usuario, alias y contraseña.
+// La cuenta queda activa de inmediato y se abre sesión. Sin código de app: el
+// segundo paso es opcional y cada quien lo puede activar después.
 async function aceptar(pet, env) {
   const c = await cuerpo(pet);
   const inv = await leerInvitacion(env, c.t);
   const sal = texto(c.sal, 64), derivada = texto(c.derivada, 200);
   if (!/^[0-9a-f]{32}$/.test(sal) || !/^[0-9a-f]{64}$/.test(derivada)) falla(400, "Faltan datos de la contraseña.");
-  const totp = bytesABase32(crypto.getRandomValues(new Uint8Array(20)));
   const verificador = await verificadorDe(derivada, sal, env);
   const claveInv = await sha256Hex(c.t);
-  let usuario;
-
+  let personaId;
   if (inv.tipo === "alta") {
-    usuario = texto(c.usuario, 40).toLowerCase();
+    const usuario = texto(c.usuario, 40).toLowerCase();
     const alias = texto(c.alias, 40);
     if (!/^[a-z0-9._-]{3,40}$/.test(usuario)) falla(400, "El usuario admite de 3 a 40 letras minúsculas, números, punto o guion.");
     if (!alias) falla(400, "Falta el alias.");
-    // Si esta misma invitación dejó una cuenta a medias, se reemplaza.
-    await env.DB.prepare("DELETE FROM personas WHERE invitacion = ?1 AND activa = 0").bind(claveInv).run();
+    personaId = nuevoId();
     try {
-      await env.DB.prepare("INSERT INTO personas (id, usuario, alias, rol, sal, verificador, totp, activa, invitacion, creada) VALUES (?1,?2,?3,?4,?5,?6,?7,0,?8,?9)")
-        .bind(nuevoId(), usuario, alias, inv.rol, sal, verificador, totp, claveInv, ahora()).run();
+      await env.DB.prepare("INSERT INTO personas (id, usuario, alias, rol, sal, verificador, totp, activa, invitacion, creada) VALUES (?1,?2,?3,?4,?5,?6,'',1,?7,?8)")
+        .bind(personaId, usuario, alias, inv.rol, sal, verificador, claveInv, ahora()).run();
     } catch (e) { falla(409, "Ese usuario ya existe. Elige otro."); }
+    await env.DB.prepare("UPDATE invitaciones SET usada = 1 WHERE clave = ?1").bind(claveInv).run();
   } else {
-    const p = await env.DB.prepare("SELECT usuario FROM personas WHERE id = ?1").bind(inv.persona).first();
-    if (!p) falla(410, "La cuenta ya no existe.");
-    usuario = p.usuario;
-    // Se guarda la nueva contraseña como pendiente: no reemplaza la anterior hasta confirmar el código.
-    await env.DB.prepare("UPDATE invitaciones SET pendiente = ?2 WHERE clave = ?1")
-      .bind(claveInv, JSON.stringify({ sal, verificador, totp })).run();
-  }
-  return { ok: true, usuario, secreto: totp, uri: uriTotp(usuario, totp) };
-}
-
-// Paso 2: confirma que la app de códigos quedó bien cargada. Activa la cuenta y abre sesión.
-async function confirmar(pet, env) {
-  const c = await cuerpo(pet);
-  const inv = await leerInvitacion(env, c.t);
-  const claveInv = await sha256Hex(c.t);
-  if (await frenado(env, "inv:" + claveInv)) falla(429, "Demasiados intentos. Espera 15 minutos.");
-  let persona;
-  if (inv.tipo === "alta") {
-    persona = await env.DB.prepare("SELECT id, totp FROM personas WHERE invitacion = ?1 AND activa = 0").bind(claveInv).first();
-    if (!persona) falla(400, "Primero elige usuario y contraseña.");
-    if (!(await totpValido(persona.totp, c.codigo))) { await apuntarFallo(env, "inv:" + claveInv); falla(401, "El código no coincide. Revisa la hora del teléfono e intenta con el siguiente."); }
+    if (!(await env.DB.prepare("SELECT id FROM personas WHERE id = ?1").bind(inv.persona).first())) falla(410, "La cuenta ya no existe.");
+    personaId = inv.persona;
     await env.DB.batch([
-      env.DB.prepare("UPDATE personas SET activa = 1 WHERE id = ?1").bind(persona.id),
-      env.DB.prepare("UPDATE invitaciones SET usada = 1 WHERE clave = ?1").bind(claveInv),
-    ]);
-  } else {
-    let pend; try { pend = JSON.parse(inv.pendiente); } catch (e) { pend = null; }
-    if (!pend || !pend.totp) falla(400, "Primero elige la nueva contraseña.");
-    if (!(await totpValido(pend.totp, c.codigo))) { await apuntarFallo(env, "inv:" + claveInv); falla(401, "El código no coincide. Revisa la hora del teléfono e intenta con el siguiente."); }
-    persona = { id: inv.persona };
-    await env.DB.batch([
-      env.DB.prepare("UPDATE personas SET sal = ?2, verificador = ?3, totp = ?4, activa = 1 WHERE id = ?1").bind(inv.persona, pend.sal, pend.verificador, pend.totp),
-      env.DB.prepare("DELETE FROM fichas WHERE persona = ?1").bind(inv.persona),
+      env.DB.prepare("UPDATE personas SET sal = ?2, verificador = ?3, totp = '', activa = 1 WHERE id = ?1").bind(personaId, sal, verificador),
+      env.DB.prepare("DELETE FROM fichas WHERE persona = ?1").bind(personaId),
       env.DB.prepare("UPDATE invitaciones SET usada = 1 WHERE clave = ?1").bind(claveInv),
     ]);
   }
-  return { ok: true, ...(await abrirSesion(env, persona.id)) };
+  return { ok: true, ...(await abrirSesion(env, personaId)) };
 }
 
 async function pedirSal(pet, env) {
@@ -379,9 +350,14 @@ async function ingresar(pet, env) {
   const f = await env.DB.prepare("SELECT id, sal, verificador, totp FROM personas WHERE usuario = ?1 AND activa = 1").bind(usuario).first();
   const dado = await verificadorDe(derivada, f ? f.sal : await salFingida(usuario, env), env);
   const esperado = f ? f.verificador : await sha256Hex("nadie:" + usuario);
-  if (!f || !mismaClave(dado, esperado) || !(await totpValido(f.totp, c.codigo))) {
+  if (!f || !mismaClave(dado, esperado)) {
     await apuntarFallo(env, usuario);
-    falla(401, "Usuario, contraseña o código incorrectos.");
+    falla(401, "Usuario o contraseña incorrectos.");
+  }
+  // Solo las cuentas que activaron la app de códigos piden el código.
+  if (f.totp) {
+    if (!String(c.codigo || "").trim()) return { ok: false, requiere_codigo: true };
+    if (!(await totpValido(f.totp, c.codigo))) { await apuntarFallo(env, usuario); falla(401, "El código no coincide."); }
   }
   await env.DB.prepare("DELETE FROM intentos WHERE quien = ?1").bind(usuario).run();
   return { ok: true, ...(await abrirSesion(env, f.id)) };
@@ -418,7 +394,7 @@ async function descargar(pet, env, id) {
 /* ---------- Rutas con sesión ---------- */
 
 async function yo(pet, env, quien) {
-  return { id: quien.id, usuario: quien.usuario, alias: quien.alias, rol: quien.rol };
+  return { id: quien.id, usuario: quien.usuario, alias: quien.alias, rol: quien.rol, con_codigo: !!quien.con_codigo };
 }
 
 async function personas(pet, env, quien) {
@@ -481,12 +457,11 @@ async function crearPersona(pet, env, quien) {
   if (!/^[a-z0-9._-]{3,40}$/.test(usuario)) falla(400, "El usuario admite de 3 a 40 letras minúsculas, números, punto o guion.");
   if (!alias) falla(400, "Falta el alias.");
   if (!/^[0-9a-f]{32}$/.test(sal) || !/^[0-9a-f]{64}$/.test(derivada)) falla(400, "Faltan datos de la contraseña.");
-  const totp = bytesABase32(crypto.getRandomValues(new Uint8Array(20)));
   try {
-    await env.DB.prepare("INSERT INTO personas (id, usuario, alias, rol, sal, verificador, totp, activa, invitacion, creada) VALUES (?1,?2,?3,?4,?5,?6,?7,1,'',?8)")
-      .bind(nuevoId(), usuario, alias, rol, sal, await verificadorDe(derivada, sal, env), totp, ahora()).run();
+    await env.DB.prepare("INSERT INTO personas (id, usuario, alias, rol, sal, verificador, totp, activa, invitacion, creada) VALUES (?1,?2,?3,?4,?5,?6,'',1,'',?7)")
+      .bind(nuevoId(), usuario, alias, rol, sal, await verificadorDe(derivada, sal, env), ahora()).run();
   } catch (e) { falla(409, "Ese usuario ya existe. Elige otro."); }
-  return { ok: true, usuario, secreto: totp, uri: uriTotp(usuario, totp) };
+  return { ok: true, usuario };
 }
 
 // Cambio de contraseña desde la propia cuenta: pide la contraseña actual y un código.
@@ -494,11 +469,32 @@ async function cambiarClave(pet, env, quien) {
   const c = await cuerpo(pet);
   const p = await env.DB.prepare("SELECT sal, verificador, totp FROM personas WHERE id = ?1").bind(quien.id).first();
   if (await frenado(env, quien.usuario)) falla(429, "Demasiados intentos fallidos. Espera 15 minutos.");
-  const ok = mismaClave(await verificadorDe(texto(c.derivada_actual, 200), p.sal, env), p.verificador) && (await totpValido(p.totp, c.codigo));
+  const ok = mismaClave(await verificadorDe(texto(c.derivada_actual, 200), p.sal, env), p.verificador) && (!p.totp || (await totpValido(p.totp, c.codigo)));
   if (!ok) { await apuntarFallo(env, quien.usuario); falla(401, "Contraseña actual o código incorrectos."); }
   const sal = texto(c.sal, 64), derivada = texto(c.derivada, 200);
   if (!/^[0-9a-f]{32}$/.test(sal) || !/^[0-9a-f]{64}$/.test(derivada)) falla(400, "Faltan datos de la contraseña nueva.");
   await env.DB.prepare("UPDATE personas SET sal = ?2, verificador = ?3 WHERE id = ?1").bind(quien.id, sal, await verificadorDe(derivada, sal, env)).run();
+  return { ok: true };
+}
+
+// App de códigos opcional: activarla (paso 1 da la clave, paso 2 confirma) o quitarla.
+async function codigoActivar(pet, env, quien) {
+  const c = await cuerpo(pet);
+  if (!c.codigo) {
+    const sec = bytesABase32(crypto.getRandomValues(new Uint8Array(20)));
+    return { secreto: sec, uri: uriTotp(quien.usuario, sec) };
+  }
+  const sec = texto(c.secreto, 64);
+  if (!/^[A-Z2-7]{32}$/.test(sec) || !(await totpValido(sec, c.codigo))) falla(401, "El código no coincide. Revisa la hora del teléfono e intenta con el siguiente.");
+  await env.DB.prepare("UPDATE personas SET totp = ?2 WHERE id = ?1").bind(quien.id, sec).run();
+  return { ok: true };
+}
+async function codigoQuitar(pet, env, quien) {
+  const c = await cuerpo(pet);
+  const p = await env.DB.prepare("SELECT sal, verificador, totp FROM personas WHERE id = ?1").bind(quien.id).first();
+  if (await frenado(env, quien.usuario)) falla(429, "Demasiados intentos fallidos. Espera 15 minutos.");
+  if (!mismaClave(await verificadorDe(texto(c.derivada_actual, 200), p.sal, env), p.verificador)) { await apuntarFallo(env, quien.usuario); falla(401, "Contraseña incorrecta."); }
+  await env.DB.prepare("UPDATE personas SET totp = '' WHERE id = ?1").bind(quien.id).run();
   return { ok: true };
 }
 
@@ -758,7 +754,6 @@ const ABIERTAS = {
   "POST /api/instalar": instalar,
   "GET /api/invitacion": verInvitacion,
   "POST /api/invitacion/aceptar": aceptar,
-  "POST /api/invitacion/confirmar": confirmar,
   "POST /api/sal": pedirSal,
   "POST /api/ingreso": ingresar,
   "POST /api/salir": salir,
@@ -771,6 +766,8 @@ const CON_SESION = {
   "POST /api/invitaciones": crearInvitacion,
   "POST /api/personas/crear": crearPersona,
   "POST /api/clave": cambiarClave,
+  "POST /api/codigo/activar": codigoActivar,
+  "POST /api/codigo/quitar": codigoQuitar,
   "GET /api/puntos": verPuntos,
   "POST /api/puntos/editar": editarPunto,
   "POST /api/puntos/importar": importarPuntos,
