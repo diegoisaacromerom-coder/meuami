@@ -242,12 +242,6 @@
 
     $("#vista").innerHTML = `
       <div class="encabezado"><h1>Tablero</h1></div>
-      <div class="kpis">
-        <a class="kpi ${venc ? "alerta" : ""}" href="#/calendario"><p class="kpi-n">${venc}</p><p>Vencidos</p></a>
-        <a class="kpi" href="#/calendario"><p class="kpi-n">${prox}</p><p>Vencen esta semana</p></a>
-        <a class="kpi" href="#/calendario"><p class="kpi-n">${cumpl}</p><p>Cumplidos</p></a>
-        <div class="kpi"><p class="kpi-n">${abiertas}</p><p>Preguntas abiertas</p></div>
-      </div>
       <div class="filtros">
         <div class="seg">${["todos", "2", "3"].map((k) => `<button data-f="${k}" class="${filtro === k ? "on" : ""}">${k === "todos" ? "Ambos ejes" : "Eje " + k}</button>`).join("")}</div>
         <input type="search" id="buscar" placeholder="Buscar punto, tema o responsable">
