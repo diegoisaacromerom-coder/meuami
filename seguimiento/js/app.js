@@ -549,6 +549,21 @@
           <div id="enlace-inv"></div>
           <p class="mini">El enlace sirve una sola vez y caduca en 72 horas. Mándalo por un canal seguro (Signal, en persona), nunca por un grupo.</p>
         </section>
+        <section class="caja"><h2>Agregar cuenta</h2>
+          <p class="mini">Crea la cuenta ya activa, con la contraseña que tú elijas. Sirve también para una cuenta general compartida.</p>
+          <form id="f-cuenta" class="form">
+            <div class="fila2">
+              <label>Usuario<input name="usuario" pattern="[a-z0-9._\-]{3,40}" autocapitalize="none" spellcheck="false" autocomplete="off" required></label>
+              <label>Alias<input name="alias" maxlength="40" autocomplete="off" required></label>
+            </div>
+            <div class="fila2">
+              <label>Contraseña (mínimo 12)<input type="password" name="clave" minlength="12" autocomplete="new-password" required></label>
+              <label>Rol<select name="rol">${opciones(ROL, "lector")}</select></label>
+            </div>
+            <button class="btn">Crear cuenta</button>
+          </form>
+          <div id="cuenta-nueva"></div>
+        </section>
         <section class="caja"><h2>Integrantes y roles</h2>
           <div class="lista">${lista.map((p) => `<div class="item">
             <div class="item-cab"><span class="item-t">${esc(p.alias)}</span><span class="mini">${esc(p.usuario || "")}${p.activa ? "" : " · desactivada"}</span></div>
@@ -580,6 +595,22 @@
       const url = location.origin + location.pathname + "#invitacion=" + t;
       $(caja).innerHTML = `<div class="enlace-caja"><p class="mini">${texto}</p><code>${esc(url)}</code><button type="button" class="btn-sec" id="${caja.slice(1)}-copiar">Copiar</button></div>`;
       $(caja + "-copiar").onclick = async () => { try { await navigator.clipboard.writeText(url); aviso("Enlace copiado."); } catch (e) { aviso("Selecciona el enlace y cópialo a mano.", "error"); } };
+    };
+    $("#f-cuenta").onsubmit = async (e) => {
+      e.preventDefault();
+      const f = new FormData(e.target), btn = e.target.querySelector("button");
+      btn.disabled = true; btn.textContent = "Creando…";
+      const r = await intentar(() => D.crearCuenta({ usuario: f.get("usuario"), alias: f.get("alias").trim(), rol: f.get("rol"), clave: f.get("clave") }), "Cuenta creada.");
+      btn.disabled = false; btn.textContent = "Crear cuenta";
+      if (!r) return;
+      e.target.reset();
+      $("#cuenta-nueva").innerHTML = `<div class="enlace-caja">
+        <p><b>Cuenta ${esc(r.usuario)} creada.</b> Para entrar, cada persona necesita el usuario, la contraseña y agregar esta clave a su app de códigos (escaneando el QR o escribiendo la clave a mano):</p>
+        <div class="qr">${qrSvg(r.uri)}</div>
+        <code>${esc(r.secreto)}</code>
+        <p class="mini">Esta clave solo se muestra ahora. Cópiala y pásala por Signal o en persona, nunca por un grupo. La cuenta aparecerá en Integrantes al recargar.</p></div>`;
+      const lista = await D.perfiles().catch(() => null);
+      if (lista) S.perfiles = Object.fromEntries(lista.map((p) => [p.id, p]));
     };
     $("#f-invitar").onsubmit = async (e) => {
       e.preventDefault();

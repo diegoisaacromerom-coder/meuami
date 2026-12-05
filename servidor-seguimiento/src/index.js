@@ -468,6 +468,27 @@ async function crearInvitacion(pet, env, quien) {
   return { ok: true, invitacion: t, expira };
 }
 
+// Alta directa desde administración: la cuenta queda activa de inmediato con la
+// contraseña que elige la administración. Devuelve la clave para la app de
+// códigos, que la administración entrega a la persona por un canal seguro.
+async function crearPersona(pet, env, quien) {
+  exigirAdmin(quien);
+  const c = await cuerpo(pet);
+  const usuario = texto(c.usuario, 40).toLowerCase();
+  const alias = texto(c.alias, 40);
+  const rol = elegir(c.rol || "lector", ROLES, "rol");
+  const sal = texto(c.sal, 64), derivada = texto(c.derivada, 200);
+  if (!/^[a-z0-9._-]{3,40}$/.test(usuario)) falla(400, "El usuario admite de 3 a 40 letras minúsculas, números, punto o guion.");
+  if (!alias) falla(400, "Falta el alias.");
+  if (!/^[0-9a-f]{32}$/.test(sal) || !/^[0-9a-f]{64}$/.test(derivada)) falla(400, "Faltan datos de la contraseña.");
+  const totp = bytesABase32(crypto.getRandomValues(new Uint8Array(20)));
+  try {
+    await env.DB.prepare("INSERT INTO personas (id, usuario, alias, rol, sal, verificador, totp, activa, invitacion, creada) VALUES (?1,?2,?3,?4,?5,?6,?7,1,'',?8)")
+      .bind(nuevoId(), usuario, alias, rol, sal, await verificadorDe(derivada, sal, env), totp, ahora()).run();
+  } catch (e) { falla(409, "Ese usuario ya existe. Elige otro."); }
+  return { ok: true, usuario, secreto: totp, uri: uriTotp(usuario, totp) };
+}
+
 // Cambio de contraseña desde la propia cuenta: pide la contraseña actual y un código.
 async function cambiarClave(pet, env, quien) {
   const c = await cuerpo(pet);
@@ -748,6 +769,7 @@ const CON_SESION = {
   "GET /api/personas": personas,
   "POST /api/personas/editar": editarPersona,
   "POST /api/invitaciones": crearInvitacion,
+  "POST /api/personas/crear": crearPersona,
   "POST /api/clave": cambiarClave,
   "GET /api/puntos": verPuntos,
   "POST /api/puntos/editar": editarPunto,

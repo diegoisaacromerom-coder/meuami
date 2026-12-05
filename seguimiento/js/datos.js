@@ -79,6 +79,10 @@
       async perfiles() { return api("/api/personas"); },
       async editarPerfil(id, cambios) { return api("/api/personas/editar", { cuerpo: { id, ...cambios } }); },
       async crearInvitacion(datos) { return api("/api/invitaciones", { cuerpo: datos }); },
+      async crearCuenta({ usuario, alias, rol, clave }) {
+        const sal = salNueva();
+        return api("/api/personas/crear", { cuerpo: { usuario: (usuario || "").trim().toLowerCase(), alias, rol, sal, derivada: await derivar(clave, sal) } });
+      },
 
       async puntos() { return api("/api/puntos"); },
       async editarPunto(id, cambios) { return api("/api/puntos/editar", { cuerpo: { id, cambios } }); },
@@ -169,6 +173,10 @@
       async perfiles() { return db.perfiles.map((p) => ({ ...p })); },
       async editarPerfil(id, cambios) { const p = db.perfiles.find((x) => x.id === id); Object.assign(p, cambios); guardar(); return { ...p }; },
       async crearInvitacion() { return { invitacion: "0".repeat(48), expira: new Date(Date.now() + 72 * 3600e3).toISOString() }; },
+      async crearCuenta({ usuario, alias, rol }) {
+        db.perfiles.push({ id: uid(), usuario, alias, rol, activa: 1 }); guardar();
+        return { usuario, secreto: "DEMODEMODEMODEMODEMODEMODEMODEMO", uri: "otpauth://totp/Demo:" + usuario + "?secret=DEMODEMODEMODEMODEMODEMODEMODEMO" };
+      },
 
       async puntos() { return db.puntos.map((p) => ({ ...p })).sort((a, b) => a.eje - b.eje || a.orden - b.orden); },
       async editarPunto(id, cambios) { return editar("puntos", id, { ...cambios, actualizado_por: YO.id }, true); },
