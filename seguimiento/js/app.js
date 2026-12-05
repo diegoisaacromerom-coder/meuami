@@ -50,7 +50,7 @@
   // --------------------------------------------------------------- Pantallas de acceso
   // Fondo del inicio de sesión: fotos de la Unidad que se alternan con un fundido.
   const FONDOS = ["mural", "patio", "rectoria", "biblioteca", "entrada", "edificio-l"];
-  const SEGUNDOS_POR_FOTO = 6;
+  const SEGUNDOS_POR_FOTO = 4;
   let carrusel = null;
   function detenerCarrusel() { if (carrusel) { clearInterval(carrusel); carrusel = null; } }
   function iniciarCarrusel() {
@@ -60,9 +60,8 @@
       <img class="relleno" alt="" ${i === 0 ? `src="img/acceso/${n}-b.jpg"` : ""}><img class="nitida" alt="" ${i === 0 ? `src="img/acceso/${n}.jpg"` : ""}></div>`).join("");
     const fotos = $$(".foto", caja);
     const cargar = (f) => { const n = f.dataset.n; const [b, d] = f.querySelectorAll("img"); if (!d.src) { b.src = `img/acceso/${n}-b.jpg`; d.src = `img/acceso/${n}.jpg`; } };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let i = 0;
-    setTimeout(() => cargar(fotos[1]), 1500);
+    cargar(fotos[1]);
     carrusel = setInterval(() => {
       if (!document.body.contains(caja)) { detenerCarrusel(); return; }
       const sig = (i + 1) % fotos.length;
