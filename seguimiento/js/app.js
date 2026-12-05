@@ -152,7 +152,6 @@
         <a class="marca" href="#/"><span class="marca-sobre">${esc(C.ORGANIZACION)}</span><span class="marca-titulo">${esc(C.NOMBRE_SITIO)}</span></a>
         <nav class="menu">
           <a class="volver" href="/">← meuami.org</a><a href="#/" data-ruta="">Tablero</a><a href="#/calendario" data-ruta="calendario">Calendario</a>
-          <a href="#/mesas" data-ruta="mesas">Mesas</a>
           <a href="#/perfil" data-ruta="perfil" title="${esc(S.yo.alias)} · ${esc(ROL[S.yo.rol])}">Mi cuenta</a>
           <button class="btn-sec" id="salir">Salir</button>
         </nav>
@@ -180,7 +179,6 @@
       await cargarBase();
       if (ruta === "punto" && arg) await vistaPunto(decodeURIComponent(arg));
       else if (ruta === "calendario") await vistaCalendario();
-      else if (ruta === "mesas") await vistaMesas();
       else if (ruta === "perfil") await vistaPerfil();
       else await vistaTablero();
     } catch (e) {
