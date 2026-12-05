@@ -198,7 +198,12 @@
     const [ruta, arg] = location.hash.replace(/^#\/?/, "").split("/");
     $$(".menu a").forEach((a) => a.classList.toggle("activo", a.dataset.ruta === (ruta || "")));
     const v = $("#vista");
-    v.innerHTML = `<p class="cargando">Cargando…</p>`;
+    const misma = location.hash === enrutar.anterior;
+    enrutar.anterior = location.hash;
+    const y = window.scrollY;
+    // Sin "Cargando…": la vista actual se atenúa y la nueva entra con un fundido.
+    v.classList.add("saliendo"); document.body.classList.add("ocupado");
+    if (!v.children.length) v.innerHTML = `<p class="cargando">Cargando…</p>`;
     try {
       await cargarBase();
       if (ruta === "punto" && arg) await vistaPunto(decodeURIComponent(arg));
@@ -208,7 +213,11 @@
     } catch (e) {
       v.innerHTML = `<p class="error">No se pudo cargar: ${esc(e.message)}</p>`;
     }
+    document.body.classList.remove("ocupado");
+    v.classList.remove("saliendo");
+    if (misma) { window.scrollTo(0, y); return; }
     window.scrollTo(0, 0);
+    v.classList.remove("entrando"); void v.offsetWidth; v.classList.add("entrando");
   }
 
   const chipClas = (c) => `<span class="chip c-${esc(c)}">${esc(CLAS[c] || c)}</span>`;
@@ -241,7 +250,7 @@
       <div class="rejilla">${S.puntos.filter((p) => p.eje === eje).map(tarjeta).join("")}</div></section>`;
 
     $("#vista").innerHTML = `
-      <div class="encabezado"><h1>Tablero</h1></div>
+      <div class="encabezado fila-tit"><h1>Tablero</h1><a class="pildora" href="#/calendario"><b>${cumpl}</b> ${cumpl === 1 ? "compromiso cumplido" : "compromisos cumplidos"}</a></div>
       <div class="filtros">
         <div class="seg">${["todos", "2", "3"].map((k) => `<button data-f="${k}" class="${filtro === k ? "on" : ""}">${k === "todos" ? "Ambos ejes" : "Eje " + k}</button>`).join("")}</div>
         <input type="search" id="buscar" placeholder="Buscar punto, tema o responsable">
