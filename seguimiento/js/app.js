@@ -168,8 +168,29 @@
   }
 
   // --------------------------------------------------------------- Estructura principal
+  // Fondo del sitio: las mismas fotos, suavemente difuminadas, cambiando más despacio.
+  const SEGUNDOS_FONDO = 8;
+  let fondoTimer = null;
+  function iniciarFondo() {
+    const caja = $(".fondo"); if (!caja || caja.dataset.listo) return;
+    caja.dataset.listo = "1";
+    caja.innerHTML = FONDOS.map((n, i) => `<img class="fondo-foto${i === 0 ? " activa" : ""}" alt="" data-n="${n}" ${i === 0 ? `src="img/acceso/${n}-m.jpg"` : ""}>`).join("");
+    const fotos = $$(".fondo-foto", caja);
+    const cargar = (f) => { if (!f.getAttribute("src")) f.src = `img/acceso/${f.dataset.n}-m.jpg`; };
+    cargar(fotos[1]);
+    let i = 0;
+    clearInterval(fondoTimer);
+    fondoTimer = setInterval(() => {
+      if (document.hidden) return;
+      const sig = (i + 1) % fotos.length;
+      cargar(fotos[sig]); cargar(fotos[(sig + 1) % fotos.length]);
+      fotos[i].classList.remove("activa"); fotos[sig].classList.add("activa"); i = sig;
+    }, SEGUNDOS_FONDO * 1000);
+  }
+
   function marco() {
     detenerCarrusel();
+    iniciarFondo();
     $("#app").innerHTML = `
       <header class="barra">
         <a class="marca" href="#/"><span class="marca-sobre">${esc(C.ORGANIZACION)}</span><span class="marca-titulo">${esc(C.NOMBRE_SITIO)}</span></a>
