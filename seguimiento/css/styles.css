@@ -209,3 +209,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
   .archivo { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+.textos { margin-bottom: 18px; display: grid; gap: 6px; }
+.textos details { border-left: 3px solid var(--verde); padding: 2px 0 2px 16px; }
+.textos details + details { border-left-color: var(--azul); margin-top: 8px; }
+.textos summary { cursor: pointer; font-weight: 800; font-size: .74rem; text-transform: uppercase; letter-spacing: .1em; color: var(--tinta-3); padding: 4px 0; }
+.textos p { max-width: 80ch; font-size: .93rem; color: var(--tinta-2); }
+.sub-cita { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--azul); margin: 12px 0 6px; }

@@ -60,6 +60,11 @@ let baseLista = false;
 async function prepararBase(env) {
   if (baseLista) return;
   await env.DB.batch(ESQUEMA.map((q) => env.DB.prepare(q)));
+  // Columnas agregadas después de la primera versión.
+  const cols = (await env.DB.prepare("PRAGMA table_info(puntos)").all()).results.map((c) => c.name);
+  for (const c of ["exigencia", "respuesta"]) {
+    if (!cols.includes(c)) await env.DB.prepare(`ALTER TABLE puntos ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`).run();
+  }
   baseLista = true;
 }
 
@@ -500,7 +505,7 @@ async function codigoQuitar(pet, env, quien) {
 
 /* ----- Puntos ----- */
 
-const CAMPOS_PUNTO = { clasificacion: 40, estado: 40, responsable: 60, resumen: 4000, proxima_accion: 2000 };
+const CAMPOS_PUNTO = { clasificacion: 40, estado: 40, responsable: 60, resumen: 4000, proxima_accion: 2000, exigencia: 20000, respuesta: 30000 };
 
 function limpiarPunto(cambios) {
   const s = {};

@@ -265,6 +265,11 @@
         <div class="navp">${ant ? `<a class="btn-sec" href="#/punto/${encodeURIComponent(ant.id)}">‹ ${esc(ant.id)}</a>` : ""}${sig ? `<a class="btn-sec" href="#/punto/${encodeURIComponent(sig.id)}">${esc(sig.id)} ›</a>` : ""}</div>
       </div>
 
+      <section class="caja textos">
+        <details open><summary>Lo que exigimos (pliego petitorio)</summary>${parrafos(p.exigencia, "Aún no se ha cargado el texto de la exigencia.")}</details>
+        <details open><summary>Respuesta institucional</summary>${parrafos(p.respuesta, "Aún no se ha cargado el texto de la respuesta.")}</details>
+      </section>
+
       <div class="dos">
         <div class="col">
           <section class="caja">
@@ -275,14 +280,12 @@
               </div>
               <label>Quién lo lleva (alias, nunca nombre completo)<input name="responsable" maxlength="60" value="${esc(p.responsable)}"></label>
               <label>Resumen de la respuesta institucional<textarea name="resumen" rows="3">${esc(p.resumen)}</textarea></label>
-              <label>Próxima acción del movimiento<textarea name="proxima_accion" rows="2">${esc(p.proxima_accion)}</textarea></label>
               <button class="btn">Guardar cambios</button>
               <p class="mini">Cada cambio queda en el historial con autor y fecha.</p>
             </form>` : `
               <dl class="datos">
                 <dt>Quién lo lleva</dt><dd>${esc(p.responsable || "Sin asignar")}</dd>
                 <dt>Resumen</dt><dd>${esc(p.resumen || "—")}</dd>
-                <dt>Próxima acción</dt><dd>${esc(p.proxima_accion || "—")}</dd>
               </dl>`}
             <p class="mini">Actualizado: ${esc(fechaHora(p.actualizado))}${p.actualizado_por ? " por " + esc(alias(p.actualizado_por)) : ""}</p>
           </section>
@@ -381,6 +384,10 @@
     conectarDescargas();
   }
 
+  const parrafos = (t, vacio) => {
+    if (!t) return `<p class="vacio">${esc(vacio)}</p>`;
+    return t.split(/\n{2,}/).map((x) => x.trim() === "COMPROMISOS" ? `<h3 class="sub-cita">Compromisos</h3>` : `<p>${esc(x)}</p>`).join("");
+  };
   const nombreCampo = (c) => ({ clasificacion: "Clasificación", estado: "Estado", responsable: "Responsable", resumen: "Resumen", proxima_accion: "Próxima acción", evidencia_archivo: "Evidencia", fecha_limite: "Fecha límite", descripcion: "Descripción", responsable_institucional: "Responsable institucional", evidencia_requerida: "Evidencia requerida" }[c] || c);
   const valorLegible = (campo, v) => {
     if (v == null || v === "") return "—";
