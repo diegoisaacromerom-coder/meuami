@@ -163,7 +163,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 .cuenta { background: var(--claro); color: var(--tinta-2); border-radius: 999px; padding: 1px 9px; font-size: .78rem; margin-left: 4px; }
 .lista { display: grid; gap: 10px; margin: 10px 0; }
 .item { border: 1px solid var(--linea); border-radius: 10px; padding: 12px 14px; }
-.item-vencido { border-color: var(--rojo); background: var(--rojo-fondo); }
+.item-vencido { border-color: var(--linea); border-left: 4px solid var(--rojo); }
 .enlace-item { display: block; text-decoration: none; color: inherit; }
 .enlace-item:hover { border-color: var(--verde); }
 .item-cab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
@@ -196,7 +196,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
 .aviso.error { background: var(--rojo); }
 
 @media (max-width: 900px) {
-  .dos { grid-template-columns: 1fr; }
+  .dos { grid-template-columns: minmax(0, 1fr); }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vista { padding: 20px 14px 36px; }
   .barra { padding: 12px 14px; position: static; }
@@ -209,9 +209,45 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--verde); out
   .archivo { flex-direction: column; align-items: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
-.textos { margin-bottom: 18px; display: grid; gap: 6px; }
+.textos { margin-bottom: 18px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
 .textos details { border-left: 3px solid var(--verde); padding: 2px 0 2px 16px; }
-.textos details + details { border-left-color: var(--azul); margin-top: 8px; }
+.textos details + details { border-left-color: var(--azul); }
 .textos summary { cursor: pointer; font-weight: 800; font-size: .74rem; text-transform: uppercase; letter-spacing: .1em; color: var(--tinta-3); padding: 4px 0; }
-.textos p { max-width: 80ch; font-size: .93rem; color: var(--tinta-2); }
+.textos p { max-width: 80ch; font-size: .93rem; color: var(--tinta-2); overflow-wrap: anywhere; }
+.textos details { min-width: 0; }
 .sub-cita { font-size: .72rem; text-transform: uppercase; letter-spacing: .1em; color: var(--azul); margin: 12px 0 6px; }
+
+/* Simplificación */
+a.kpi { text-decoration: none; color: inherit; }
+a.kpi:hover { border-color: var(--verde); }
+.kpi { padding: 14px 16px; }
+.kpi .kpi-n { font-size: 1.7rem; }
+.tarjeta { min-height: 128px; }
+.lista-arch { display: grid; margin: 6px 0; }
+.archivo { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 8px 0; }
+.arch-nombre { background: none; border: 0; padding: 0; text-align: left; font: inherit; font-weight: 600; color: var(--tinta); cursor: pointer; overflow-wrap: anywhere; font-size: .9rem; }
+.arch-nombre:hover { color: var(--verde); text-decoration: underline; }
+.archivo .mini { margin: 0; white-space: nowrap; }
+.mini-btn { font-size: .78rem; }
+details > summary.h2-sum { cursor: pointer; font-weight: 700; color: var(--oscuro); font-size: 1.05rem; list-style-position: outside; }
+.f-comp select { flex: 1 1 150px; min-width: 0; }
+.f-comp .btn-sec { flex: none; }
+#f-nota .form-linea select { flex: 0 1 160px; }
+#f-alias input { flex: 1 1 200px; width: auto; }
+.f-rol select { flex: 0 1 150px; }
+.plegable + .plegable { margin-top: 6px; }
+@media (max-width: 900px) {
+  .textos { grid-template-columns: 1fr; gap: 16px; }
+  .menu { width: 100%; gap: 2px; }
+  .menu a.volver { display: none; }
+  .menu a { padding: 6px 10px; }
+  .menu .btn-sec { margin-left: auto; }
+  .archivo { grid-template-columns: minmax(0, 1fr) auto; }
+  .archivo .mini-btn { grid-column: 2; }
+}
+.col, .lista, .lista-arch, .form { grid-template-columns: minmax(0, 1fr); }
+.arch-nombre { display: block; min-width: 0; word-break: break-word; overflow-wrap: anywhere; }
+.entre { justify-content: space-between; margin-bottom: 8px; }
+.entre h2 { margin: 0; }
+@media (max-width: 900px) { .menu #salir { display: none; } }
+.caja > .plegable:first-child { border-top: 0; margin-top: 0; padding-top: 0; }

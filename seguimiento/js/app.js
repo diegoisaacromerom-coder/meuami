@@ -153,7 +153,7 @@
         <nav class="menu">
           <a class="volver" href="/">← meuami.org</a><a href="#/" data-ruta="">Tablero</a><a href="#/calendario" data-ruta="calendario">Calendario</a>
           <a href="#/mesas" data-ruta="mesas">Mesas</a>
-          <a href="#/perfil" data-ruta="perfil">${esc(S.yo.alias)} · ${esc(ROL[S.yo.rol])}</a>
+          <a href="#/perfil" data-ruta="perfil" title="${esc(S.yo.alias)} · ${esc(ROL[S.yo.rol])}">Mi cuenta</a>
           <button class="btn-sec" id="salir">Salir</button>
         </nav>
       </header>
@@ -211,20 +211,20 @@
       return `<a class="tarjeta" href="#/punto/${encodeURIComponent(p.id)}" data-eje="${p.eje}" data-texto="${esc((p.id + " " + p.titulo + " " + p.responsable).toLowerCase())}">
         <div class="t-cab"><span class="t-num">${esc(p.id)}</span>${chipClas(p.clasificacion)}</div>
         <h3>${esc(p.titulo)}</h3>
-        <p class="t-meta">${p.responsable ? "Lleva: " + esc(p.responsable) : "Sin responsable asignado"}</p>
-        <p class="t-meta ${pr && vencido(pr) ? "rojo" : ""}">${pr ? "Próximo: " + esc(fecha(pr.fecha_limite)) : "Sin compromisos pendientes"}</p>
-        <p class="t-cuentas">${na} archivos · ${nn} notas</p></a>`;
+        ${p.responsable ? `<p class="t-meta">Lleva: ${esc(p.responsable)}</p>` : ""}
+        ${pr ? `<p class="t-meta ${vencido(pr) ? "rojo" : ""}">${vencido(pr) ? "Vencido" : "Próximo"}: ${esc(fecha(pr.fecha_limite))}</p>` : ""}
+        ${na || nn ? `<p class="t-cuentas">${[na ? na + (na === 1 ? " archivo" : " archivos") : "", nn ? nn + (nn === 1 ? " nota" : " notas") : ""].filter(Boolean).join(" · ")}</p>` : ""}</a>`;
     };
     const grupo = (eje, nombre) => `<section class="grupo" data-grupo="${eje}"><h2>Eje ${eje}. ${nombre}</h2>
       <div class="rejilla">${S.puntos.filter((p) => p.eje === eje).map(tarjeta).join("")}</div></section>`;
 
     $("#vista").innerHTML = `
-      <div class="encabezado"><h1>Tablero</h1><p class="sub">Estado de los puntos, compromisos y anotaciones de los ejes 2 y 3.</p></div>
+      <div class="encabezado"><h1>Tablero</h1></div>
       <div class="kpis">
-        <div class="kpi ${venc ? "alerta" : ""}"><p class="kpi-n">${venc}</p><p>Compromisos vencidos</p></div>
-        <div class="kpi"><p class="kpi-n">${prox}</p><p>Vencen en 7 días</p></div>
-        <div class="kpi"><p class="kpi-n">${cumpl}</p><p>Cumplidos con evidencia</p></div>
-        <div class="kpi"><p class="kpi-n">${abiertas}</p><p>Tareas y preguntas abiertas</p></div>
+        <a class="kpi ${venc ? "alerta" : ""}" href="#/calendario"><p class="kpi-n">${venc}</p><p>Vencidos</p></a>
+        <a class="kpi" href="#/calendario"><p class="kpi-n">${prox}</p><p>Vencen esta semana</p></a>
+        <a class="kpi" href="#/calendario"><p class="kpi-n">${cumpl}</p><p>Cumplidos</p></a>
+        <div class="kpi"><p class="kpi-n">${abiertas}</p><p>Preguntas abiertas</p></div>
       </div>
       <div class="filtros">
         <div class="seg">${["todos", "2", "3"].map((k) => `<button data-f="${k}" class="${filtro === k ? "on" : ""}">${k === "todos" ? "Ambos ejes" : "Eje " + k}</button>`).join("")}</div>
@@ -276,33 +276,31 @@
             <h2>Situación</h2>
             ${ed ? `<form id="f-punto" class="form">
               <div class="fila2">
-                <label>Clasificación de la respuesta<select name="clasificacion">${opciones(CLAS, p.clasificacion)}</select></label>
+                <label>Clasificación<select name="clasificacion">${opciones(CLAS, p.clasificacion)}</select></label>
+                <label>Quién lo lleva (alias)<input name="responsable" maxlength="60" value="${esc(p.responsable)}"></label>
               </div>
-              <label>Quién lo lleva (alias, nunca nombre completo)<input name="responsable" maxlength="60" value="${esc(p.responsable)}"></label>
-              <label>Resumen de la respuesta institucional<textarea name="resumen" rows="3">${esc(p.resumen)}</textarea></label>
-              <button class="btn">Guardar cambios</button>
-              <p class="mini">Cada cambio queda en el historial con autor y fecha.</p>
+              <label>Valoración del movimiento<textarea name="resumen" rows="3">${esc(p.resumen)}</textarea></label>
+              <button class="btn">Guardar</button>
             </form>` : `
               <dl class="datos">
                 <dt>Quién lo lleva</dt><dd>${esc(p.responsable || "Sin asignar")}</dd>
-                <dt>Resumen</dt><dd>${esc(p.resumen || "—")}</dd>
+                <dt>Valoración</dt><dd>${esc(p.resumen || "—")}</dd>
               </dl>`}
-            <p class="mini">Actualizado: ${esc(fechaHora(p.actualizado))}${p.actualizado_por ? " por " + esc(alias(p.actualizado_por)) : ""}</p>
+            <p class="mini">Actualizado ${esc(fechaHora(p.actualizado))}${p.actualizado_por ? " · " + esc(alias(p.actualizado_por)) : ""}</p>
           </section>
 
           <section class="caja">
             <h2>Compromisos de la autoridad</h2>
-            <p class="mini">La clasificación de la respuesta y el cumplimiento se registran por separado. Un compromiso solo puede marcarse como cumplido con un archivo de evidencia.</p>
             ${comps.length ? `<div class="lista">${comps.map((c) => `
               <div class="item ${vencido(c) ? "item-vencido" : ""}">
                 <div class="item-cab">${chipComp(c)}<span class="mini">${esc(fecha(c.fecha_limite))}</span></div>
                 <p class="item-t">${esc(c.descripcion)}</p>
-                <p class="mini">${c.responsable_institucional ? "Responsable: " + esc(c.responsable_institucional) + " · " : ""}${c.evidencia_requerida ? "Evidencia requerida: " + esc(c.evidencia_requerida) : ""}</p>
-                ${c.evidencia_archivo ? `<p class="mini">Evidencia: ${esc(nombreArch[c.evidencia_archivo] || "archivo")}</p>` : ""}
+                ${c.responsable_institucional || c.evidencia_requerida ? `<p class="mini">${[c.responsable_institucional, c.evidencia_requerida ? "Evidencia: " + c.evidencia_requerida : ""].filter(Boolean).map(esc).join(" · ")}</p>` : ""}
+                ${c.evidencia_archivo ? `<p class="mini">Acreditado con: ${esc(nombreArch[c.evidencia_archivo] || "archivo")}</p>` : ""}
                 ${ed ? `<form class="form-linea f-comp" data-id="${c.id}">
                   <select name="estado">${opciones(CEST, c.estado)}</select>
                   <select name="evidencia_archivo"><option value="">Sin evidencia</option>${archs.map((a) => `<option value="${a.id}"${a.id === c.evidencia_archivo ? " selected" : ""}>${esc(a.nombre)}</option>`).join("")}</select>
-                  <button class="btn-sec">Actualizar</button></form>` : ""}
+                  <button class="btn-sec">Guardar</button></form>` : ""}
               </div>`).join("")}</div>` : `<p class="vacio">Aún no hay compromisos registrados.</p>`}
             ${ed ? `<details class="plegable"><summary>Registrar compromiso</summary>
               <form id="f-nuevo-comp" class="form">
@@ -313,12 +311,14 @@
                 </div>
                 <label>Evidencia que lo acredita<input name="evidencia_requerida" placeholder="Por ejemplo: oficio, resultados publicados, fotografía fechada"></label>
                 <button class="btn">Agregar compromiso</button>
+                <p class="mini">Solo se marca como cumplido con un archivo de evidencia.</p>
               </form></details>` : ""}
           </section>
 
           <section class="caja">
-            <h2>Archivos</h2>
-            ${archs.length ? `<div class="lista">${archs.map((a) => filaArchivo(a)).join("")}</div>` : `<p class="vacio">Aún no hay archivos en este punto.</p>`}
+            <h2>Archivos <span class="cuenta">${archs.length}</span></h2>
+            ${archs.length ? `<div class="lista-arch">${archs.slice(0, 8).map((a) => filaArchivo(a)).join("")}</div>
+              ${archs.length > 8 ? `<details class="plegable"><summary>Ver los ${archs.length - 8} restantes</summary><div class="lista-arch">${archs.slice(8).map((a) => filaArchivo(a)).join("")}</div></details>` : ""}` : `<p class="vacio">Aún no hay archivos en este punto.</p>`}
             ${ed ? formSubir(p.eje, p.id) : ""}
           </section>
         </div>
@@ -327,9 +327,8 @@
           <section class="caja">
             <h2>Anotaciones</h2>
             <form id="f-nota" class="form">
-              <div class="fila2"><label>Tipo<select name="tipo">${opciones(TNOTA, "nota")}</select></label></div>
-              <label>Texto<textarea name="texto" rows="3" maxlength="5000" required placeholder="Sin nombres de personas ni datos personales."></textarea></label>
-              <button class="btn">Agregar anotación</button>
+              <textarea name="texto" rows="3" maxlength="5000" required placeholder="Escribe una nota, pregunta, acuerdo o tarea. Sin nombres de personas." aria-label="Anotación"></textarea>
+              <div class="form-linea"><select name="tipo" aria-label="Tipo">${opciones(TNOTA, "nota")}</select><button class="btn">Agregar</button></div>
             </form>
             ${notas.length ? `<div class="lista">${notas.map((n) => `
               <div class="nota ${n.resuelta ? "resuelta" : ""}">
@@ -342,9 +341,10 @@
           </section>
 
           <section class="caja">
-            <h2>Historial</h2>
-            ${hist.length ? `<ul class="historial">${hist.slice(0, 40).map((h) => `<li><span class="mini">${esc(fechaHora(h.creado))} · ${esc(alias(h.autor))}</span><br>
+            <details><summary class="h2-sum">Historial <span class="cuenta">${hist.filter((h) => !["exigencia", "respuesta"].includes(h.campo)).length}</span></summary>
+            ${hist.filter((h) => !["exigencia", "respuesta"].includes(h.campo)).length ? `<ul class="historial">${hist.filter((h) => !["exigencia", "respuesta"].includes(h.campo)).slice(0, 40).map((h) => `<li><span class="mini">${esc(fechaHora(h.creado))} · ${esc(alias(h.autor))}</span><br>
               ${h.tabla === "compromisos" ? "Compromiso: " : ""}${esc(nombreCampo(h.campo))}: <s>${esc(valorLegible(h.campo, h.antes))}</s> → <b>${esc(valorLegible(h.campo, h.despues))}</b></li>`).join("")}</ul>` : `<p class="vacio">Sin cambios registrados.</p>`}
+            </details>
           </section>
         </div>
       </div>`;
@@ -388,7 +388,7 @@
     if (!t) return `<p class="vacio">${esc(vacio)}</p>`;
     return t.split(/\n{2,}/).map((x) => x.trim() === "COMPROMISOS" ? `<h3 class="sub-cita">Compromisos</h3>` : `<p>${esc(x)}</p>`).join("");
   };
-  const nombreCampo = (c) => ({ clasificacion: "Clasificación", estado: "Estado", responsable: "Responsable", resumen: "Resumen", proxima_accion: "Próxima acción", evidencia_archivo: "Evidencia", fecha_limite: "Fecha límite", descripcion: "Descripción", responsable_institucional: "Responsable institucional", evidencia_requerida: "Evidencia requerida" }[c] || c);
+  const nombreCampo = (c) => ({ clasificacion: "Clasificación", estado: "Estado", responsable: "Responsable", resumen: "Valoración", proxima_accion: "Próxima acción", evidencia_archivo: "Evidencia", fecha_limite: "Fecha límite", descripcion: "Descripción", responsable_institucional: "Responsable institucional", evidencia_requerida: "Evidencia requerida" }[c] || c);
   const valorLegible = (campo, v) => {
     if (v == null || v === "") return "—";
     if (campo === "clasificacion") return CLAS[v] || v;
@@ -399,9 +399,9 @@
 
   function filaArchivo(a, conPunto) {
     return `<div class="archivo">
-      <div><p class="item-t">${esc(a.nombre)}</p>
-      <p class="mini">${conPunto ? (a.punto_id ? "Punto " + esc(a.punto_id) + " · " : "General Eje " + a.eje + " · ") : ""}${esc(TARCH[a.tipo] || a.tipo)} · <span class="${a.uso === "interno" ? "interno" : ""}">${esc(USO[a.uso])}</span> · ${esc(tam(a.tamano))} · ${esc(fecha(a.creado))} · ${esc(alias(a.subido_por))}</p></div>
-      <div class="acciones-arch"><button class="btn-sec" data-descargar="${esc(a.id)}">Descargar</button>${esAdmin() ? `<button class="btn-sec rojo" data-borrar-arch="${esc(a.id)}">Borrar</button>` : ""}</div></div>`;
+      <button class="arch-nombre" data-descargar="${esc(a.id)}" title="Descargar">${esc(a.nombre)}</button>
+      <span class="mini">${conPunto ? (a.punto_id ? "Punto " + esc(a.punto_id) + " · " : "General · ") : ""}${esc(tam(a.tamano))}${a.uso === "publicable" ? " · publicable" : ""}</span>
+      ${esAdmin() ? `<button class="enlace rojo mini-btn" data-borrar-arch="${esc(a.id)}">Borrar</button>` : ""}</div>`;
   }
 
   function formSubir(eje, puntoId) {
@@ -473,9 +473,10 @@
       ["Modificados", comps.filter((c) => c.estado === "modificado")],
       ["Cumplidos con evidencia", comps.filter((c) => c.estado === "cumplido")],
     ];
-    $("#vista").innerHTML = `<div class="encabezado"><h1>Calendario de compromisos</h1>
-      <p class="sub">Fechas límite de lo que la autoridad se comprometió a cumplir.</p></div>
-      ${grupos.map(([n, l]) => `<section class="caja"><h2>${n} <span class="cuenta">${l.length}</span></h2>
+    const conAlgo = grupos.filter(([, l]) => l.length);
+    $("#vista").innerHTML = `<div class="encabezado"><h1>Calendario</h1><p class="sub">Fechas límite de lo que la autoridad se comprometió a cumplir.</p></div>
+      ${conAlgo.length ? "" : `<section class="caja"><p class="vacio">Aún no hay compromisos registrados. Se agregan desde la ficha de cada punto.</p></section>`}
+      ${conAlgo.map(([n, l]) => `<section class="caja"><h2>${n} <span class="cuenta">${l.length}</span></h2>
         ${l.length ? `<div class="lista">${l.map((c) => `<a class="item enlace-item ${vencido(c) ? "item-vencido" : ""}" href="#/punto/${encodeURIComponent(c.punto_id)}">
           <div class="item-cab">${chipComp(c)}<span class="mini">${esc(fecha(c.fecha_limite))} · Punto ${esc(c.punto_id)}. ${esc(tit(c.punto_id))}</span></div>
           <p class="item-t">${esc(c.descripcion)}</p>
@@ -510,7 +511,7 @@
   // --------------------------------------------------------------- Mesas
   async function vistaMesas() {
     const ses = await D.sesiones();
-    $("#vista").innerHTML = `<div class="encabezado"><h1>Sesiones de la mesa</h1>
+    $("#vista").innerHTML = `<div class="encabezado"><h1>Mesas</h1>
       <p class="sub">Registro de cada sesión: puntos tratados, resumen y acuerdos.</p></div>
       ${puedeEditar() ? `<section class="caja"><details class="plegable"${ses.length ? "" : " open"}><summary>Registrar sesión</summary>
         <form id="f-sesion" class="form">
@@ -542,69 +543,69 @@
     const lista = Object.values(S.perfiles);
     $("#vista").innerHTML = `<div class="encabezado"><h1>Mi cuenta</h1><p class="sub">Usuario <b>${esc(S.yo.usuario || "")}</b> · ${esc(ROL[S.yo.rol])}</p></div>
       <div class="dos"><div class="col">
-        <section class="caja"><h2>Alias</h2>
-          <form id="f-alias" class="form"><label>Cómo te ven los demás (no uses tu nombre completo)<input name="alias" maxlength="40" value="${esc(S.yo.alias)}" required></label>
-          <button class="btn">Guardar</button></form></section>
-        <section class="caja"><h2>Contraseña</h2>
-          <form id="f-clave" class="form">
-            <label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
-            <label>Contraseña nueva (mínimo 12 caracteres)<input type="password" name="nueva" minlength="12" autocomplete="new-password" required></label>
-            ${S.yo.con_codigo ? campoCodigo("Código de 6 dígitos de tu app") : ""}
-            <button class="btn">Cambiar contraseña</button></form></section>
-        <section class="caja"><h2>App de códigos (opcional)</h2>
-          ${S.yo.con_codigo ? `<p>Activada: al entrar se te pide el código de 6 dígitos.</p>
-            <form id="f-quitar-cod" class="form"><label>Tu contraseña para quitarla<input type="password" name="clave" autocomplete="current-password" required></label><button class="btn-sec">Quitar app de códigos</button></form>`
-          : `<p>Desactivada: entras solo con usuario y contraseña. Activarla protege tu cuenta si alguien llega a conocer tu contraseña.</p>
-            <button class="btn-sec" id="activar-cod">Activar</button><div id="paso-cod"></div>`}
+        <section class="caja"><div class="item-cab entre"><h2>Tu cuenta</h2><button class="btn-sec" id="salir2">Salir</button></div>
+          <form id="f-alias" class="form-linea"><input name="alias" maxlength="40" value="${esc(S.yo.alias)}" required aria-label="Alias"><button class="btn-sec">Guardar alias</button></form>
+          <p class="mini">El alias es como te ven los demás. No uses tu nombre completo.</p>
+          <details class="plegable"><summary>Cambiar contraseña</summary>
+            <form id="f-clave" class="form">
+              <label>Contraseña actual<input type="password" name="actual" autocomplete="current-password" required></label>
+              <label>Contraseña nueva (mínimo 12 caracteres)<input type="password" name="nueva" minlength="12" autocomplete="new-password" required></label>
+              ${S.yo.con_codigo ? campoCodigo("Código de 6 dígitos de tu app") : ""}
+              <button class="btn">Cambiar contraseña</button></form>
+          </details>
+          <details class="plegable"><summary>App de códigos · ${S.yo.con_codigo ? "activada" : "desactivada"}</summary>
+            ${S.yo.con_codigo ? `<p class="mini">Al entrar se te pide el código de 6 dígitos.</p>
+              <form id="f-quitar-cod" class="form"><label>Tu contraseña para quitarla<input type="password" name="clave" autocomplete="current-password" required></label><button class="btn-sec">Quitar app de códigos</button></form>`
+            : `<p class="mini">Opcional. Protege tu cuenta si alguien llega a conocer tu contraseña.</p>
+              <button class="btn-sec" id="activar-cod">Activar</button><div id="paso-cod"></div>`}
+          </details>
         </section>
         ${puedeEditar() ? `<section class="caja"><h2>Subir una carpeta de documentos</h2>
-          <p class="mini">Elige la carpeta descomprimida de un eje. Cada subcarpeta que empieza con número de punto (2.04_…, 3.1_…) se asigna a ese punto; lo demás queda como documento general del eje. Todo entra como uso interno. Se saltan los archivos de más de 25 MB y los que ya existen.</p>
           <form id="f-carpeta" class="form">
-            <label>Carpeta<input type="file" name="carpeta" webkitdirectory multiple required></label>
-            <label>Eje para los documentos generales<select name="eje"><option value="2">Eje 2</option><option value="3">Eje 3</option></select></label>
-            <button class="btn">Subir carpeta</button>
+            <label>Carpeta descomprimida de un eje<input type="file" name="carpeta" webkitdirectory multiple required></label>
+            <div class="form-linea"><select name="eje" aria-label="Eje"><option value="2">Eje 2</option><option value="3">Eje 3</option></select><button class="btn">Subir carpeta</button></div>
           </form>
+          <p class="mini">Cada subcarpeta con número de punto (2.04_…, 3.1_…) va a ese punto; lo demás, a documentos generales del eje. No duplica lo ya subido.</p>
           <div id="carga-estado"></div>
         </section>` : ""}
       </div><div class="col">
         ${esAdmin() ? `
-        <section class="caja"><h2>Invitar a alguien</h2>
-          <form id="f-invitar" class="form-linea"><select name="rol">${opciones(ROL, "lector")}</select><button class="btn">Crear enlace de invitación</button></form>
-          <div id="enlace-inv"></div>
-          <p class="mini">El enlace sirve una sola vez y caduca en 72 horas. Mándalo por un canal seguro (Signal, en persona), nunca por un grupo.</p>
-        </section>
-        <section class="caja"><h2>Agregar cuenta</h2>
-          <p class="mini">Crea la cuenta ya activa, con la contraseña que tú elijas. Sirve también para una cuenta general compartida.</p>
-          <form id="f-cuenta" class="form">
-            <div class="fila2">
-              <label>Usuario<input name="usuario" pattern="[a-z0-9._\-]{3,40}" autocapitalize="none" spellcheck="false" autocomplete="off" required></label>
-              <label>Alias<input name="alias" maxlength="40" autocomplete="off" required></label>
-            </div>
-            <div class="fila2">
-              <label>Contraseña (mínimo 12)<input type="password" name="clave" minlength="12" autocomplete="new-password" required></label>
-              <label>Rol<select name="rol">${opciones(ROL, "lector")}</select></label>
-            </div>
-            <button class="btn">Crear cuenta</button>
-          </form>
-          <div id="cuenta-nueva"></div>
-        </section>
-        <section class="caja"><h2>Integrantes y roles</h2>
+        <section class="caja"><h2>Integrantes</h2>
           <div class="lista">${lista.map((p) => `<div class="item">
-            <div class="item-cab"><span class="item-t">${esc(p.alias)}</span><span class="mini">${esc(p.usuario || "")}${p.activa ? "" : " · desactivada"}</span></div>
-            ${p.id === S.yo.id ? `<p class="mini">Tu propia cuenta.</p>` : `<form class="form-linea f-rol" data-id="${esc(p.id)}">
-              <select name="rol">${opciones(ROL, p.rol)}</select><button class="btn-sec">Guardar rol</button>
-              <button type="button" class="btn-sec" data-restablecer="${esc(p.id)}">Enlace para restablecer</button>
-              <button type="button" class="btn-sec${p.activa ? " rojo" : ""}" data-activa="${esc(p.id)}" data-v="${p.activa ? 0 : 1}">${p.activa ? "Desactivar" : "Reactivar"}</button></form>`}
+            <div class="item-cab"><span class="item-t">${esc(p.alias)}</span><span class="mini">${esc(p.usuario || "")} · ${esc(ROL[p.rol])}${p.activa ? "" : " · desactivada"}</span></div>
+            ${p.id === S.yo.id ? "" : `<form class="form-linea f-rol" data-id="${esc(p.id)}">
+              <select name="rol" aria-label="Rol">${opciones(ROL, p.rol)}</select><button class="btn-sec">Guardar</button>
+              <button type="button" class="enlace" data-restablecer="${esc(p.id)}">Restablecer</button>
+              <button type="button" class="enlace${p.activa ? " rojo" : ""}" data-activa="${esc(p.id)}" data-v="${p.activa ? 0 : 1}">${p.activa ? "Desactivar" : "Reactivar"}</button></form>`}
           </div>`).join("")}</div>
           <div id="enlace-rst"></div>
-          <p class="mini">Lectura: ve todo y anota. Edición: además sube archivos y actualiza puntos, compromisos y sesiones. Administración: además invita, asigna roles y borra.</p>
-        </section>
-        <section class="caja"><h2>Importar clasificaciones y resúmenes</h2>
-          <p class="mini">Pega el contenido del archivo <code>puntos_privado.json</code>. No se guarda en ningún archivo público.</p>
-          <form id="f-importar" class="form"><textarea name="json" rows="4" required></textarea><button class="btn-sec">Importar</button></form>
-        </section>` : `<section class="caja"><h2>Tu rol</h2><p>${esc(ROL[S.yo.rol])}. Si necesitas otro rol, pídelo a la administración del sitio.</p></section>`}
+          <details class="plegable" open><summary>Agregar cuenta</summary>
+            <form id="f-cuenta" class="form">
+              <div class="fila2">
+                <label>Usuario<input name="usuario" pattern="[a-z0-9._\-]{3,40}" autocapitalize="none" spellcheck="false" autocomplete="off" required></label>
+                <label>Alias<input name="alias" maxlength="40" autocomplete="off" required></label>
+              </div>
+              <div class="fila2">
+                <label>Contraseña (mínimo 12)<input type="password" name="clave" minlength="12" autocomplete="new-password" required></label>
+                <label>Rol<select name="rol">${opciones(ROL, "lector")}</select></label>
+              </div>
+              <button class="btn">Crear cuenta</button>
+            </form>
+            <div id="cuenta-nueva"></div>
+          </details>
+          <details class="plegable"><summary>Invitar con enlace</summary>
+            <form id="f-invitar" class="form-linea"><select name="rol" aria-label="Rol">${opciones(ROL, "lector")}</select><button class="btn-sec">Crear enlace</button></form>
+            <div id="enlace-inv"></div>
+            <p class="mini">La persona elige su usuario y contraseña. El enlace sirve una vez y caduca en 72 horas.</p>
+          </details>
+          <details class="plegable"><summary>Importar clasificaciones (JSON)</summary>
+            <form id="f-importar" class="form"><textarea name="json" rows="4" required aria-label="JSON"></textarea><button class="btn-sec">Importar</button></form>
+          </details>
+          <p class="mini">Lectura: ve todo y anota. Edición: además sube archivos y actualiza puntos, compromisos y sesiones. Administración: además gestiona cuentas.</p>
+        </section>` : `<section class="caja"><h2>Tu rol</h2><p>${esc(ROL[S.yo.rol])}. Si necesitas otro rol, pídelo a la administración.</p></section>`}
       </div></div>`;
 
+    $("#salir2").onclick = async () => { await D.salir(); location.hash = "#/"; vistaEntrar(); };
     $("#f-alias").onsubmit = async (e) => {
       e.preventDefault();
       if (await intentar(() => D.editarPerfil(S.yo.id, { alias: new FormData(e.target).get("alias").trim() }), "Alias guardado.")) iniciar();
