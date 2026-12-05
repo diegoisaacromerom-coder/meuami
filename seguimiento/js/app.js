@@ -492,8 +492,7 @@
     const tit = (id) => (S.puntos.find((p) => p.id === id) || {}).titulo || "";
     const grupos = [
       ["Vencidos", comps.filter(vencido)],
-      ["Próximos 7 días", comps.filter((c) => c.estado === "pendiente" && c.fecha_limite && c.fecha_limite >= t && c.fecha_limite <= en7)],
-      ["Más adelante", comps.filter((c) => c.estado === "pendiente" && c.fecha_limite && c.fecha_limite > en7)],
+      ["Próximos", comps.filter((c) => c.estado === "pendiente" && c.fecha_limite && c.fecha_limite >= t)],
       ["Sin fecha", comps.filter((c) => c.estado === "pendiente" && !c.fecha_limite)],
       ["Modificados", comps.filter((c) => c.estado === "modificado")],
       ["Cumplidos con evidencia", comps.filter((c) => c.estado === "cumplido")],
