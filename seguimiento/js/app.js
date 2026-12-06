@@ -57,9 +57,9 @@
     detenerCarrusel();
     const caja = $(".carrusel"); if (!caja) return;
     caja.innerHTML = FONDOS.map((n, i) => `<div class="foto${i === 0 ? " activa" : ""}" data-n="${n}">
-      <img class="relleno" alt="" ${i === 0 ? `src="img/acceso/${n}-b.jpg"` : ""}><img class="nitida" alt="" ${i === 0 ? `src="img/acceso/${n}.jpg"` : ""}></div>`).join("");
+      <img class="relleno" alt="" ${i === 0 ? `src="img/acceso/${n}-b.webp"` : ""}><img class="nitida" alt="" ${i === 0 ? `src="img/acceso/${n}.webp"` : ""}></div>`).join("");
     const fotos = $$(".foto", caja);
-    const cargar = (f) => { const n = f.dataset.n; const [b, d] = f.querySelectorAll("img"); if (!d.src) { b.src = `img/acceso/${n}-b.jpg`; d.src = `img/acceso/${n}.jpg`; } };
+    const cargar = (f) => { const n = f.dataset.n; const [b, d] = f.querySelectorAll("img"); if (!d.src) { b.src = `img/acceso/${n}-b.webp`; d.src = `img/acceso/${n}.webp`; } };
     let i = 0;
     cargar(fotos[1]);
     carrusel = setInterval(() => {
@@ -148,18 +148,34 @@
     };
   }
 
+  // La librería del código QR (57 KB) solo se descarga cuando alguien activa la verificación en dos pasos.
+  let qrListo = null;
+  function cargarQR() {
+    if (window.qrcode) return Promise.resolve();
+    if (!qrListo) qrListo = new Promise((ok, mal) => {
+      const sc = document.createElement("script");
+      sc.src = "vendor/qrcode.js"; sc.onload = ok; sc.onerror = () => { qrListo = null; mal(new Error("No se pudo cargar el código QR.")); };
+      document.head.appendChild(sc);
+    });
+    return qrListo;
+  }
   function qrSvg(texto) {
     try { const q = window.qrcode(0, "M"); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
     catch (e) { return ""; }
+  }
+  function pintarQR(caja, texto) {
+    if (!caja) return;
+    cargarQR().then(() => { caja.innerHTML = qrSvg(texto); }).catch(() => { caja.innerHTML = `<p class="mini">No se pudo dibujar el código; usa la clave escrita abajo.</p>`; });
   }
 
   function pasoCodigo(t, r) {
     pantallaAcceso(`
       <p><b>Último paso: verificación en dos pasos.</b> Abre una app de autenticación (Google Authenticator, Aegis, 2FAS o similar) y escanea este código.</p>
-      <div class="qr">${qrSvg(r.uri)}</div>
+      <div class="qr" id="qr-alta"></div>
       <p class="mini">Si no puedes escanearlo, agrega la cuenta a mano con esta clave: <code>${esc(r.secreto)}</code></p>
       <form id="f-cod" class="form">${campoCodigo("Escribe el código de 6 dígitos que muestra la app")}<button class="btn">Confirmar y entrar</button></form>
       <p class="pie-acceso">Tu usuario es <b>${esc(r.usuario)}</b>. Para entrar siempre necesitarás usuario, contraseña y el código de la app.</p>`);
+    pintarQR($("#qr-alta"), r.uri);
     $("#f-cod").onsubmit = async (e) => {
       e.preventDefault();
       const ok = await intentar(() => D.confirmarInvitacion(t, new FormData(e.target).get("codigo")), "Cuenta lista.");
@@ -174,9 +190,9 @@
   function iniciarFondo() {
     const caja = $(".fondo"); if (!caja || caja.dataset.listo) return;
     caja.dataset.listo = "1";
-    caja.innerHTML = FONDOS.map((n, i) => `<img class="fondo-foto${i === 0 ? " activa" : ""}" alt="" data-n="${n}" ${i === 0 ? `src="img/acceso/${n}-m.jpg"` : ""}>`).join("");
+    caja.innerHTML = FONDOS.map((n, i) => `<img class="fondo-foto${i === 0 ? " activa" : ""}" alt="" data-n="${n}" ${i === 0 ? `src="img/acceso/${n}-m.webp"` : ""}>`).join("");
     const fotos = $$(".fondo-foto", caja);
-    const cargar = (f) => { if (!f.getAttribute("src")) f.src = `img/acceso/${f.dataset.n}-m.jpg`; };
+    const cargar = (f) => { if (!f.getAttribute("src")) f.src = `img/acceso/${f.dataset.n}-m.webp`; };
     cargar(fotos[1]);
     let i = 0;
     clearInterval(fondoTimer);
@@ -214,8 +230,16 @@
     S.puntos = puntos.filter((p) => !ocultos.includes(p.id));
   }
 
-  async function enrutar() {
+  // Si alguien edita un campo o tiene abierto un formulario, una actualización en segundo plano no debe borrarle lo escrito.
+  const editando = () => !!document.activeElement?.closest("input, textarea, select") || !!$("#vista details[open] form, #vista form.form textarea:not(:placeholder-shown)");
+
+  async function enrutar(silencioso) {
     if (!S.yo) return;
+    if (silencioso === true) {
+      const y = window.scrollY;
+      try { await cargarBase(); await vistaDe(); window.scrollTo(0, y); } catch (e) { /* se queda la vista actual */ }
+      return;
+    }
     const [ruta, arg] = location.hash.replace(/^#\/?/, "").split("/");
     $$(".menu a").forEach((a) => a.classList.toggle("activo", a.dataset.ruta === (ruta || "")));
     const v = $("#vista");
@@ -227,10 +251,7 @@
     if (!v.children.length) v.innerHTML = `<p class="cargando">Cargando…</p>`;
     try {
       await cargarBase();
-      if (ruta === "punto" && arg) await vistaPunto(decodeURIComponent(arg));
-      else if (ruta === "calendario") await vistaCalendario();
-      else if (ruta === "perfil") await vistaPerfil();
-      else await vistaTablero();
+      await vistaDe();
     } catch (e) {
       v.innerHTML = `<p class="error">No se pudo cargar: ${esc(e.message)}</p>`;
     }
@@ -239,6 +260,14 @@
     if (misma) { window.scrollTo(0, y); return; }
     window.scrollTo(0, 0);
     v.classList.remove("entrando"); void v.offsetWidth; v.classList.add("entrando");
+  }
+
+  function vistaDe() {
+    const [ruta, arg] = location.hash.replace(/^#\/?/, "").split("/");
+    if (ruta === "punto" && arg) return vistaPunto(decodeURIComponent(arg));
+    if (ruta === "calendario") return vistaCalendario();
+    if (ruta === "perfil") return vistaPerfil();
+    return vistaTablero();
   }
 
   const chipClas = (c) => `<span class="chip c-${esc(c)}">${esc(CLAS[c] || c)}</span>`;
@@ -674,9 +703,10 @@
     const ac = $("#activar-cod");
     if (ac) ac.onclick = async () => {
       const r = await intentar(() => D.activarCodigo()); if (!r) return;
-      $("#paso-cod").innerHTML = `<p>Escanea el código con Aegis, 2FAS o Google Authenticator:</p><div class="qr">${qrSvg(r.uri)}</div>
+      $("#paso-cod").innerHTML = `<p>Escanea el código con Aegis, 2FAS o Google Authenticator:</p><div class="qr" id="qr-act"></div>
         <p class="mini">O agrega la clave a mano: <code>${esc(r.secreto)}</code></p>
         <form id="f-act-cod" class="form">${campoCodigo("Código de 6 dígitos")}<button class="btn">Confirmar</button></form>`;
+      pintarQR($("#qr-act"), r.uri);
       $("#f-act-cod").onsubmit = async (e) => {
         e.preventDefault();
         if (await intentar(() => D.activarCodigo(r.secreto, new FormData(e.target).get("codigo")), "App de códigos activada.")) iniciar();
@@ -791,6 +821,7 @@
       if (!est.instalado) { vistaInstalar(); return; }
       vistaEntrar(); return;
     }
+    if (D.precargar) D.precargar();
     S.yo = await D.yo().catch(() => null);
     if (!S.yo) { vistaEntrar(); return; }
     marco(); enrutar();
@@ -802,6 +833,7 @@
   }
   window.addEventListener("hashchange", () => { if (S.yo) enrutar(); });
   window.addEventListener("hashchange", () => { if (/^#invitacion=/.test(location.hash)) iniciar(); });
+  if (D.alCambiarDatos) D.alCambiarDatos(() => { if (S.yo && $("#vista") && !editando()) enrutar(true); });
   D.alCambiarSesion((s) => { if (!s && S.yo) { S.yo = null; aviso("Tu sesión terminó. Vuelve a entrar.", "error"); vistaEntrar(); } });
   iniciar();
 })();

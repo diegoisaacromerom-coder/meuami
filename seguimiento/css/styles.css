@@ -263,7 +263,7 @@ body { background: var(--claro); }
 .fondo-foto.activa { opacity: 1; }
 .fondo-foto:not([src]) { visibility: hidden; }
 .caja, .kpi, .tarjeta { background: var(--vidrio); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.barra { background: linear-gradient(90deg, rgba(7,16,23,.9) 0%, rgba(7,16,23,.78) 55%, rgba(7,16,23,.7) 100%), url("../img/fondo.jpg") center 35% / cover no-repeat; }
+.barra { background: linear-gradient(90deg, rgba(7,16,23,.9) 0%, rgba(7,16,23,.78) 55%, rgba(7,16,23,.7) 100%), url("../img/fondo.webp") center 35% / cover no-repeat; }
 
 .acceso-caja .btn { justify-self: center; min-width: 180px; }
 .acceso-caja .pie-acceso { text-align: center; }

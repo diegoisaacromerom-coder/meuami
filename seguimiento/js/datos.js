@@ -26,7 +26,15 @@
     let ficha = null, expira = null;
     try { const g = JSON.parse(leerLocal(CLAVE_FICHA) || "null"); if (g && new Date(g.expira) > new Date()) { ficha = g.ficha; expira = g.expira; } } catch (e) { /* nada */ }
     const oyentes = [];
+    // Caché de lecturas: el tablero y las fichas se sirven al instante desde memoria y se
+    // actualizan en segundo plano. Cualquier cambio propio la vacía.
+    const FRESCO = 30e3, VALIDO = 10 * 60e3;
+    let cache = null, cacheT = 0, enVuelo = null, sinTodo = false, gen = 0;
+    const histCache = new Map();
+    const oyentesDatos = [];
+    const olvidar = () => { gen++; cache = null; cacheT = 0; enVuelo = null; histCache.clear(); };
     const fijarFicha = (f, e) => {
+      olvidar();
       ficha = f; expira = e;
       guardarLocal(CLAVE_FICHA, f ? JSON.stringify({ ficha: f, expira: e }) : null);
       oyentes.forEach((cb) => cb(f ? { ficha: f } : null));
@@ -43,9 +51,42 @@
       catch (e) { throw new Error("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo."); }
       let j = null; try { j = await r.json(); } catch (e) { /* vacío */ }
       if (r.status === 401 && ficha && !/ingreso|instalar|invitacion/.test(ruta)) fijarFicha(null, null);
-      if (!r.ok) throw new Error((j && j.error) || "El servidor respondió con un error (" + r.status + ").");
+      if (!r.ok) { const e = new Error((j && j.error) || "El servidor respondió con un error (" + r.status + ")."); e.status = r.status; throw e; }
+      if (body !== undefined && !/^\/api\/(sal|ingreso|salir)\b/.test(ruta)) olvidar();
       return j;
     }
+
+    async function pedirTodo() {
+      if (!sinTodo) {
+        try { return await api("/api/todo"); }
+        catch (e) { if (e.status !== 404) throw e; sinTodo = true; }
+      }
+      const [perfiles, puntos, compromisos, notas, archivos] = await Promise.all(
+        ["/api/personas", "/api/puntos", "/api/compromisos", "/api/notas", "/api/archivos"].map((r) => api(r)));
+      return { perfiles, puntos, compromisos, notas, archivos };
+    }
+    function refrescar() {
+      if (!enVuelo) {
+        const antes = cache, mia = gen;
+        const p = pedirTodo().then((t) => {
+          // Si hubo un cambio propio mientras tanto, esta respuesta ya es vieja: no se guarda.
+          if (mia === gen) { cache = t; cacheT = Date.now(); }
+          if (enVuelo === p) enVuelo = null;
+          return { t, cambio: mia === gen && !!antes && JSON.stringify(antes) !== JSON.stringify(t) };
+        }, (e) => { if (enVuelo === p) enVuelo = null; throw e; });
+        enVuelo = p;
+      }
+      return enVuelo;
+    }
+    async function todo() {
+      const edad = Date.now() - cacheT;
+      if (cache && edad < VALIDO) {
+        if (edad > FRESCO) refrescar().then((r) => { if (r.cambio) oyentesDatos.forEach((cb) => cb()); }).catch(() => {});
+        return cache;
+      }
+      return (await refrescar()).t;
+    }
+    const de = (lista, campo, valor) => (valor ? lista.filter((x) => x[campo] === valor) : lista.slice());
 
     return {
       demo: false,
@@ -81,7 +122,7 @@
         return api("/api/clave", { cuerpo: { derivada_actual: await derivar(actual, s.sal, s.vueltas), codigo, sal, derivada: await derivar(nueva, sal) } });
       },
       async yo() { return ficha ? api("/api/yo") : null; },
-      async perfiles() { return api("/api/personas"); },
+      async perfiles() { return (await todo()).perfiles.slice(); },
       async editarPerfil(id, cambios) { return api("/api/personas/editar", { cuerpo: { id, ...cambios } }); },
       async crearInvitacion(datos) { return api("/api/invitaciones", { cuerpo: datos }); },
       async crearCuenta({ usuario, alias, rol, clave }) {
@@ -89,15 +130,15 @@
         return api("/api/personas/crear", { cuerpo: { usuario: (usuario || "").trim().toLowerCase(), alias, rol, sal, derivada: await derivar(clave, sal) } });
       },
 
-      async puntos() { return api("/api/puntos"); },
+      async puntos() { return (await todo()).puntos.slice(); },
       async editarPunto(id, cambios) { return api("/api/puntos/editar", { cuerpo: { id, cambios } }); },
       async importarPuntos(lista) { return api("/api/puntos/importar", { cuerpo: lista }); },
 
-      async compromisos(puntoId) { return api("/api/compromisos" + (puntoId ? "?punto=" + encodeURIComponent(puntoId) : "")); },
+      async compromisos(puntoId) { return de((await todo()).compromisos, "punto_id", puntoId); },
       async crearCompromiso(c) { return api("/api/compromisos", { cuerpo: c }); },
       async editarCompromiso(id, cambios) { return api("/api/compromisos/editar", { cuerpo: { id, cambios } }); },
 
-      async archivos(filtro = {}) { return api("/api/archivos" + (filtro.punto_id ? "?punto=" + encodeURIComponent(filtro.punto_id) : "")); },
+      async archivos(filtro = {}) { return de((await todo()).archivos, "punto_id", filtro.punto_id); },
       async subirArchivo(archivo, meta) {
         const q = new URLSearchParams({ eje: meta.eje, punto: meta.punto_id || "", tipo: meta.tipo, uso: meta.uso, nombre: archivo.name });
         return api("/api/archivos?" + q, { archivo });
@@ -106,7 +147,7 @@
       async editarArchivo(id, cambios) { return api("/api/archivos/editar", { cuerpo: { id, ...cambios } }); },
       async borrarArchivo(id) { return api("/api/archivos/borrar", { cuerpo: { id } }); },
 
-      async notas(puntoId) { return api("/api/notas" + (puntoId ? "?punto=" + encodeURIComponent(puntoId) : "")); },
+      async notas(puntoId) { return de((await todo()).notas, "punto_id", puntoId); },
       async crearNota(n) { return api("/api/notas", { cuerpo: n }); },
       async editarNota(id, cambios) { return api("/api/notas/editar", { cuerpo: { id, ...cambios } }); },
       async borrarNota(id) { return api("/api/notas/borrar", { cuerpo: { id } }); },
@@ -114,7 +155,16 @@
       async sesiones() { return api("/api/mesas"); },
       async crearSesion(s) { return api("/api/mesas", { cuerpo: s }); },
 
-      async historialDe(registros) { return registros.length ? api("/api/historial?registros=" + registros.map(encodeURIComponent).join(",")) : []; },
+      async historialDe(registros) {
+        if (!registros.length) return [];
+        const k = registros.join(","), g = histCache.get(k);
+        if (g && Date.now() - g.t < FRESCO) return g.v;
+        const v = await api("/api/historial?registros=" + registros.map(encodeURIComponent).join(","));
+        histCache.set(k, { v, t: Date.now() });
+        return v;
+      },
+      alCambiarDatos(cb) { oyentesDatos.push(cb); },
+      precargar() { if (ficha) todo().catch(() => {}); },
     };
   }
 

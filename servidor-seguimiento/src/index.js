@@ -527,6 +527,14 @@ function ordenesHistorial(env, tabla, id, antes, despues, autor) {
   return o;
 }
 
+// Todo lo que el tablero y las fichas necesitan, en una sola respuesta (una sola ida y vuelta).
+async function verTodo(pet, env, quien) {
+  const [perfiles, puntos, compromisos, notas, archivos] = await Promise.all([
+    personas(pet, env, quien), verPuntos(pet, env), verCompromisos(pet, env), verNotas(pet, env), verArchivos(pet, env),
+  ]);
+  return { perfiles, puntos, compromisos, notas, archivos };
+}
+
 async function verPuntos(pet, env) {
   const { results } = await env.DB.prepare("SELECT * FROM puntos ORDER BY eje, orden").all();
   return results;
@@ -778,6 +786,7 @@ const CON_SESION = {
   "POST /api/clave": cambiarClave,
   "POST /api/codigo/activar": codigoActivar,
   "POST /api/codigo/quitar": codigoQuitar,
+  "GET /api/todo": verTodo,
   "GET /api/puntos": verPuntos,
   "POST /api/puntos/editar": editarPunto,
   "POST /api/puntos/importar": importarPuntos,
