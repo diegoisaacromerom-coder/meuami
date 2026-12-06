@@ -65,6 +65,8 @@ async function prepararBase(env) {
   for (const c of ["exigencia", "respuesta"]) {
     if (!cols.includes(c)) await env.DB.prepare(`ALTER TABLE puntos ADD COLUMN ${c} TEXT NOT NULL DEFAULT ''`).run();
   }
+  const colsA = (await env.DB.prepare("PRAGMA table_info(archivos)").all()).results.map((c) => c.name);
+  if (!colsA.includes("resumen")) await env.DB.prepare("ALTER TABLE archivos ADD COLUMN resumen TEXT NOT NULL DEFAULT ''").run();
   baseLista = true;
 }
 
@@ -615,7 +617,7 @@ async function editarCompromiso(pet, env, quien) {
 
 async function verArchivos(pet, env) {
   const punto = new URL(pet.url).searchParams.get("punto");
-  const cols = "id, punto_id, eje, nombre, tipo, uso, tamano, subido_por, creado";
+  const cols = "id, punto_id, eje, nombre, tipo, uso, tamano, subido_por, creado, resumen";
   const q = punto
     ? env.DB.prepare(`SELECT ${cols} FROM archivos WHERE punto_id = ?1 ORDER BY creado DESC`).bind(punto)
     : env.DB.prepare(`SELECT ${cols} FROM archivos ORDER BY creado DESC`);
@@ -659,8 +661,11 @@ async function editarArchivo(pet, env, quien) {
   const s = {};
   if (c.uso !== undefined) s.uso = elegir(c.uso, USO, "uso");
   if (c.tipo !== undefined) s.tipo = elegir(c.tipo, TIPO_ARCHIVO, "tipo");
+  if (c.resumen !== undefined) s.resumen = texto(c.resumen, 6000);
   const cols = Object.keys(s); if (!cols.length) falla(400, "Nada que cambiar.");
-  await env.DB.prepare(`UPDATE archivos SET ${cols.map((k) => k + " = ?").join(", ")} WHERE id = ?`).bind(...cols.map((k) => s[k]), texto(c.id, 64)).run();
+  const id = texto(c.id, 64);
+  if (!(await env.DB.prepare("SELECT id FROM archivos WHERE id = ?1").bind(id).first())) falla(404, "No existe ese archivo.");
+  await env.DB.prepare(`UPDATE archivos SET ${cols.map((k) => k + " = ?").join(", ")} WHERE id = ?`).bind(...cols.map((k) => s[k]), id).run();
   return { ok: true };
 }
 

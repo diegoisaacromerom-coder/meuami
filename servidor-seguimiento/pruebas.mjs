@@ -106,6 +106,11 @@ ok((await api("/api/archivos?eje=2&punto=2.9&tipo=evidencia&uso=interno&nombre=x
 ok((await api("/api/archivos?eje=2&nombre=virus.exe", { crudo: pdf, ficha: ed.ficha })).s === 415, "tipos no admitidos se rechazan");
 const sub = await api("/api/archivos?eje=2&punto=2.9&tipo=evidencia&uso=interno&nombre=" + encodeURIComponent("Análisis agua.pdf"), { crudo: pdf, ficha: ed.ficha, tipo: "application/pdf" });
 ok(sub.s === 200 && sub.j.id, "edición sube un PDF");
+ok((await api("/api/archivos/editar", { cuerpo: { id: sub.j.id, resumen: "Resumen de prueba" }, ficha: lec.ficha })).s === 403, "lectura no edita el resumen");
+ok((await api("/api/archivos/editar", { cuerpo: { id: sub.j.id, resumen: "Resumen de prueba" }, ficha: ed.ficha })).s === 200, "edición guarda el resumen");
+ok((await api("/api/archivos/editar", { cuerpo: { id: "noexiste", resumen: "x" }, ficha: ed.ficha })).s === 404, "resumen de archivo inexistente da 404");
+const lis = await api("/api/archivos?punto=2.9", { ficha: lec.ficha });
+ok(lis.s === 200 && lis.j.some((a) => a.id === sub.j.id && a.resumen === "Resumen de prueba"), "la lista trae el resumen");
 const cum = await api("/api/compromisos/editar", { cuerpo: { id: comp.j.id, cambios: { estado: "cumplido", evidencia_archivo: sub.j.id } }, ficha: ed.ficha });
 ok(cum.s === 200 && cum.j.estado === "cumplido", "cumplido con evidencia");
 const enl = await api("/api/archivos/enlace?id=" + sub.j.id, { ficha: lec.ficha });

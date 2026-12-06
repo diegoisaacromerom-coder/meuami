@@ -312,3 +312,14 @@ body.ocupado .barra::after { opacity: 1; animation: barrido 1s linear infinite; 
 .pildora:hover { border-color: var(--verde); }
 @media (max-width: 900px) { .barra { position: relative; } }
 @media (prefers-reduced-motion: reduce) { .fondo-foto { transition: opacity 2s ease-in-out !important; } }
+
+/* Resumen de cada documento */
+.arch-resumen, .arch-editar { grid-column: 1 / -1; min-width: 0; }
+.arch-resumen { margin: 2px 0 4px; padding: 8px 12px; border-left: 3px solid var(--verde); background: color-mix(in srgb, var(--blanco) 55%, transparent); border-radius: 0 8px 8px 0; }
+.arch-resumen p { margin: 0 0 6px; font-size: .86rem; line-height: 1.5; color: var(--tinta-2); overflow-wrap: anywhere; text-align: left; }
+.arch-resumen p:last-child { margin-bottom: 0; }
+.arch-editar { margin: 0 0 4px; }
+.arch-editar > summary { cursor: pointer; font-size: .78rem; color: var(--verde); list-style: none; width: max-content; }
+.arch-editar > summary::-webkit-details-marker { display: none; }
+.arch-editar[open] > summary { margin-bottom: 6px; }
+.arch-editar .form { margin: 0; }

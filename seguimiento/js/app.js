@@ -447,7 +447,13 @@
     return `<div class="archivo">
       <button class="arch-nombre" data-descargar="${esc(a.id)}" title="Descargar">${esc(a.nombre)}</button>
       <span class="mini">${conPunto ? (a.punto_id ? "Punto " + esc(a.punto_id) + " · " : "General · ") : ""}${esc(tam(a.tamano))}${a.uso === "publicable" ? " · publicable" : ""}</span>
-      ${esAdmin() ? `<button class="enlace rojo mini-btn" data-borrar-arch="${esc(a.id)}">Borrar</button>` : ""}</div>`;
+      ${esAdmin() ? `<button class="enlace rojo mini-btn" data-borrar-arch="${esc(a.id)}">Borrar</button>` : ""}
+      ${a.resumen ? `<div class="arch-resumen">${a.resumen.split(/\n{2,}/).map((x) => `<p>${esc(x.trim())}</p>`).join("")}</div>` : ""}
+      ${puedeEditar() ? `<details class="arch-editar"><summary>${a.resumen ? "Editar resumen" : "Agregar resumen"}</summary>
+        <form class="form" data-resumen-arch="${esc(a.id)}">
+          <textarea name="resumen" rows="5" maxlength="6000" placeholder="Qué es el documento, de quién y de cuándo, y qué demuestra para este punto.">${esc(a.resumen || "")}</textarea>
+          <div class="acciones"><button class="btn">Guardar resumen</button></div>
+        </form></details>` : ""}</div>`;
   }
 
   function formSubir(eje, puntoId) {
@@ -497,6 +503,11 @@
     $$("[data-borrar-arch]").forEach((b) => (b.onclick = () => confirmar(b, async () => {
       if ((await intentar(() => D.borrarArchivo(b.dataset.borrarArch), "Archivo borrado.")) !== null) enrutar();
     })));
+    $$("[data-resumen-arch]").forEach((f) => (f.onsubmit = async (e) => {
+      e.preventDefault();
+      const resumen = f.resumen.value.trim();
+      if ((await intentar(() => D.editarArchivo(f.dataset.resumenArch, { resumen }), "Resumen guardado.")) !== null) enrutar();
+    }));
     $$("[data-descargar]").forEach((b) => (b.onclick = async () => {
       const url = await intentar(() => D.enlaceArchivo(b.dataset.descargar));
       if (!url) return;
