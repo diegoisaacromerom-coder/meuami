@@ -4,7 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nucleótidos · Ciencias de la Salud en diálogo</title>
-<meta name="claude:search" content="Micrositio de campaña estudiantil con estructura de portal universitario en verdes suaves y degradados: barra superior, logotipo centrado, menú, carrusel de avisos, bloques de contenido y pie de página de tres columnas. Presenta propuestas, compromisos, el funcionamiento del Consejo Académico, el proceso electoral y un buzón de propuestas.">
+<meta name="claude:search" content="Micrositio de campaña estudiantil con estructura de portal universitario en verdes suaves y degradados: barra superior, logotipo centrado, menú, carrusel de avisos, bloques de contenido y pie de página de tres columnas. Presenta propuestas, compromisos, el funcionamiento del Consejo Académico, el proceso electoral y un buzón de propuestas, con una sección de preguntas frecuentes desplegables.">
+<meta name="description" content="Planilla Nucleótidos: propuestas, compromisos y buzón para el alumnado del Departamento de Ciencias de la Salud, UAM Iztapalapa. Por la razón en el tiempo, abierta la casa está.">
+<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#3f8a5f">
+<meta property="og:type" content="website"><meta property="og:locale" content="es_MX">
+<meta property="og:title" content="Nucleótidos · Ciencias de la Salud en diálogo">
+<meta property="og:description" content="Propuestas, compromisos y buzón de la planilla Nucleótidos para el Consejo Académico de la UAM Iztapalapa.">
+<meta property="og:url" content="https://meuami.org/nucleotidos/">
+<meta property="og:image" content="https://meuami.org/nucleotidos/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://meuami.org/nucleotidos/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,500;0,600;0,700;0,800;1,700&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +56,7 @@ a{color:var(--deep)}
 </style>
 <nav class="menu" id="menu"><div class="w scroll">
   <a class="mini" href="#inicio" aria-label="Inicio"><svg width="38" height="42" viewBox="0 0 40 44"><polygon points="20,2 38,12 38,32 20,42 2,32 2,12" fill="#fff"/><text x="20" y="29" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="19" fill="#1f5c3d">N</text></svg></a>
-  <ul><li><a class="it" href="#planilla">La planilla</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#buzon">Buzón</a></li></ul>
+  <ul><li><a class="it" href="#planilla">La planilla</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#preguntas">Preguntas</a></li><li><a class="it" href="#buzon">Buzón</a></li></ul>
 </div></nav>
 
 <style>
@@ -163,6 +172,24 @@ a{color:var(--deep)}
 </div></section>
 
 <style>
+.faq{max-width:860px;margin-top:26px;display:grid;gap:12px}
+.faq details{background:#fff;border-radius:20px;box-shadow:0 8px 24px #1f5c3d10;overflow:hidden}
+.faq summary{list-style:none;cursor:pointer;padding:18px 56px 18px 22px;font-weight:700;color:var(--ink);position:relative;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";position:absolute;right:20px;top:50%;transform:translateY(-50%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--mint);color:var(--deep);font-size:20px;transition:transform .2s}
+.faq details[open] summary::after{content:"–"}
+.faq summary:focus-visible{outline:3px solid var(--sage);outline-offset:-3px}
+.faq .a{padding:0 22px 20px;font-size:16px}
+.faq small{display:block;color:var(--mut);margin-top:8px;font-size:13px}
+</style>
+<section id="preguntas"><div class="w">
+  <h2>Preguntas frecuentes</h2>
+  <p class="lead">Lo básico sobre la elección y el trabajo de un representante del alumnado.</p>
+  <div class="faq" id="faq"></div>
+  <p class="note">Las respuestas resumen la Legislación Universitaria. La convocatoria vigente es la que define fechas y requisitos.</p>
+</div></section>
+
+<style>
 #buzon .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:center}
 .topics{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 24px}
 .topics span{background:var(--mint);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;color:var(--deep)}
@@ -223,7 +250,7 @@ footer{background:linear-gradient(160deg,#e8f5ea,#d6ecd9 55%,#e9f3d8);color:var(
   <div class="fg">
     <nav aria-label="Secciones"><a href="#planilla">La planilla</a><a href="#propuestas">Propuestas</a><a href="#compromisos">Compromisos</a><a href="#consejo">El Consejo</a></nav>
     <div class="fc"><img src="logo-nucleotidos.png" alt="Nucleótidos"><em>Por la razón en el tiempo, abierta la casa está.</em></div>
-    <nav aria-label="Contacto"><a href="#proceso">Proceso electoral</a><a href="#buzon">Buzón de propuestas</a><a href="https://www.instagram.com/nucleotidos.uami/">Instagram</a><a href="#inicio">Volver arriba</a></nav>
+    <nav aria-label="Contacto"><a href="#proceso">Proceso electoral</a><a href="#preguntas">Preguntas frecuentes</a><a href="#buzon">Buzón de propuestas</a><a href="https://www.instagram.com/nucleotidos.uami/">Instagram</a><a href="#inicio">Volver arriba</a></nav>
   </div>
   <p class="legal">Sitio de campaña de la planilla Nucleótidos, Departamento de Ciencias de la Salud. No es un sitio oficial de la Universidad Autónoma Metropolitana y es independiente del Movimiento Estudiantil UAM-I.</p>
 </div></footer>
@@ -269,6 +296,18 @@ const facts=[
 $('facts').innerHTML=facts.map(([a,b,c])=>`<div class="fact"><strong>${a}</strong>${b}<small>${c}</small></div>`).join('');
 const steps=[["Convocatoria","Se publica al menos siete días hábiles antes de la votación, con requisitos, fechas y modalidades."],["Registro","Las candidaturas se registran ante el Comité Electoral, en planilla o de forma individual."],["Votación","Durante las once semanas de clases del primer trimestre del año. Vota el alumnado inscrito en ese trimestre."],["Instalación","El nuevo Consejo Académico se instala dentro de los cuatro primeros meses del año."]];
 $('steps').innerHTML=steps.map(([a,b],i)=>`<div class="step"><span>${i+1}</span><h3>${a}</h3><p>${b}</p></div>`).join('');
+const faq=[
+ ["¿Quién puede votar?","El alumnado inscrito en el trimestre en que se realiza la votación. El Consejo Divisional define a qué departamento pertenece cada estudiante para efectos de la elección.","RIOCA, artículo 23"],
+ ["¿Cuándo es la elección?","Durante las once semanas de clases del primer trimestre del año. La convocatoria se publica al menos siete días hábiles antes y fija la fecha y el horario.","RIOCA, artículos 16 y 17"],
+ ["¿Cómo se vota?","El voto es libre, universal, secreto, personal y directo. Puede emitirse en urnas o de manera electrónica, según lo determine la convocatoria.","RIOCA, artículo 16"],
+ ["¿Qué hace un representante del alumnado?","Asiste a las sesiones del Consejo Académico con voz y voto, participa en decisiones como el presupuesto de la Unidad, los instructivos de servicios y la designación de quienes dirigen las divisiones, e integra comisiones.","Ley Orgánica, artículo 23; RIOCA, capítulo V"],
+ ["¿Cuánto dura la representación?","Dos años. Comienza cuando se instala el Consejo Académico y termina cuando se instala el siguiente.","RIOCA, artículos 7 y 36"],
+ ["¿Para qué sirve la persona suplente?","Si la persona titular falta a una sesión, la suplente asiste con los mismos derechos y obligaciones. Si la titular deja el cargo, la suplente la reemplaza por el resto del periodo.","RIOCA, artículos 6 y 10"],
+ ["¿Qué pasa si el representante no asiste?","Tres faltas consecutivas o cinco no consecutivas en un año son causa de reemplazo, salvo que el Consejo las justifique.","RIOCA, artículo 9"],
+ ["¿Quién puede ser representante?","Entre otros requisitos, haber cursado al menos dos trimestres del plan de estudios y no haber estado inscrito más de siete años en licenciatura. La convocatoria vigente enumera todos los requisitos.","Convocatoria del Consejo Académico de la UAM-I, 2023-2025"],
+ ["¿Puedo asistir a las sesiones del Consejo?","Sí. Por principio, las sesiones son públicas; solo pueden declararse privadas por excepción y con justificación.","RIOCA, artículo 37"]
+];
+$('faq').innerHTML=faq.map(([q,a,f])=>`<details><summary>${q}</summary><div class="a">${a}<small>${f}</small></div></details>`).join('');
 const btn=$('formBtn');
 if(FORM_URL.startsWith('https://')){btn.href=FORM_URL;$('formNote').hidden=true}else{btn.textContent='Formulario: muy pronto';btn.classList.add('off');btn.setAttribute('aria-disabled','true')}
 }
