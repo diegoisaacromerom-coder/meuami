@@ -56,7 +56,7 @@ a{color:var(--deep)}
 </style>
 <nav class="menu" id="menu"><div class="w scroll">
   <a class="mini" href="#inicio" aria-label="Inicio"><svg width="38" height="42" viewBox="0 0 40 44"><polygon points="20,2 38,12 38,32 20,42 2,32 2,12" fill="#fff"/><text x="20" y="29" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="19" fill="#1f5c3d">N</text></svg></a>
-  <ul><li><a class="it" href="#planilla">La planilla</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#preguntas">Preguntas</a></li><li><a class="it" href="#buzon">Buzón</a></li></ul>
+  <ul><li><a class="it" href="#diego">¿Quién es Diego?</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#preguntas">Preguntas</a></li><li><a class="it" href="#buzon">Buzón</a></li></ul>
 </div></nav>
 
 <style>
@@ -113,6 +113,40 @@ a{color:var(--deep)}
   <div class="fv" id="fv" aria-live="polite"></div>
   <button class="circ" id="fn" aria-label="Siguiente">›</button>
 </div></div></section>
+
+<style>
+#diego .w{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:center}
+.ph{position:relative;aspect-ratio:4/5;border-radius:32px;overflow:hidden;background:radial-gradient(60% 50% at 30% 20%,#c9e8a6,transparent 70%),radial-gradient(60% 60% at 80% 90%,#a9d8b5,transparent 70%),linear-gradient(160deg,#eef8ef,#dcefdf);box-shadow:0 18px 44px #1f5c3d22}
+.ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ph .empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--mid);font-weight:700;font-size:15px}
+.ph .empty svg{display:block;margin:0 auto 10px}
+.role{display:inline-block;background:var(--mint);color:var(--deep);border-radius:999px;padding:6px 16px;font-weight:700;font-size:14px;margin-bottom:14px}
+#diego h2{margin-bottom:.3em}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 22px}
+.chips span{background:linear-gradient(135deg,#eaf6ec,#f2f8e6);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;color:var(--deep)}
+.dl{display:grid;gap:14px;margin:0 0 24px}
+.dl div{border-left:4px solid var(--sage);padding-left:14px}
+.dl b{display:block;color:var(--ink);font-size:15px}
+.btn.ghost{background:#fff;color:var(--deep);box-shadow:0 6px 18px #1f5c3d1f}
+@media(max-width:760px){#diego .w{grid-template-columns:1fr;gap:28px}.ph{max-width:360px;margin:auto;width:100%}}
+</style>
+<section id="diego"><div class="w">
+  <div class="ph">
+    <div class="empty"><div><svg width="70" height="78" viewBox="0 0 40 44"><polygon points="20,2 38,12 38,32 20,42 2,32 2,12" fill="none" stroke="#3f8a5f" stroke-width="2.5"/><text x="20" y="29" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="19" fill="#3f8a5f">N</text></svg>Foto próximamente</div></div>
+    <img src="diego.jpg" alt="Diego Isaac" onerror="this.remove()">
+  </div>
+  <div>
+    <span class="role">Titular · Biología Experimental, 5.º trimestre</span>
+    <h2>¿Quién es Diego Isaac?</h2>
+    <p class="lead">Soy estudiante de Biología Experimental y alumno-investigador. Investigar desde los primeros trimestres es posible y debería estar al alcance de todo el alumnado: por eso es el primer eje de esta propuesta.</p>
+    <div class="chips"><span>Química ambiental</span><span>Geoquímica</span><span>Microbiología edáfica</span><span>Biología molecular</span></div>
+    <div class="dl">
+      <div><b>Sociedades científicas</b>Miembro de la Real Sociedad Química y de la Sociedad Latinoamericana de la Ciencia del Suelo.</div>
+      <div><b>Participación estudiantil</b>Participé en el paro estudiantil de 2026 en la UAM Iztapalapa.</div>
+    </div>
+    <a class="btn ghost" href="https://orcid.org/0009-0003-7658-871X">Perfil ORCID</a>
+  </div>
+</div></section>
 
 <style>
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px;margin-top:28px}
@@ -248,7 +282,7 @@ footer{background:linear-gradient(160deg,#e8f5ea,#d6ecd9 55%,#e9f3d8);color:var(
 </style>
 <footer id="mapa"><div class="w">
   <div class="fg">
-    <nav aria-label="Secciones"><a href="#planilla">La planilla</a><a href="#propuestas">Propuestas</a><a href="#compromisos">Compromisos</a><a href="#consejo">El Consejo</a></nav>
+    <nav aria-label="Secciones"><a href="#diego">¿Quién es Diego?</a><a href="#planilla">La planilla</a><a href="#propuestas">Propuestas</a><a href="#compromisos">Compromisos</a><a href="#consejo">El Consejo</a></nav>
     <div class="fc"><img src="logo-nucleotidos.png" alt="Nucleótidos"><em>Por la razón en el tiempo, abierta la casa está.</em></div>
     <nav aria-label="Contacto"><a href="#proceso">Proceso electoral</a><a href="#preguntas">Preguntas frecuentes</a><a href="#buzon">Buzón de propuestas</a><a href="https://www.instagram.com/nucleotidos.uami/">Instagram</a><a href="#inicio">Volver arriba</a></nav>
   </div>
