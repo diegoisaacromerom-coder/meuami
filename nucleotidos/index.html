@@ -184,17 +184,27 @@ a{color:var(--deep)}
 </div></section>
 
 <style>
-.links{padding:10px 0 56px}
-.links .w{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
-.links a{display:flex;align-items:center;gap:12px;min-height:72px;padding:14px 18px;border-radius:20px;background:linear-gradient(135deg,#f1f9f0,#e6f3e7);text-decoration:none;font-weight:700;color:var(--deep);transition:transform .2s}
-.links a:hover{transform:translateY(-2px)}
-.links a::before{content:"";flex:none;width:28px;height:32px;background:linear-gradient(135deg,var(--lime),var(--sage));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.links{padding:10px 0 60px}
+.lt{text-align:center;font-weight:700;color:var(--mut);font-size:14px;margin:0 0 18px}
+.logos{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:20px 56px;margin-bottom:30px}
+.logos a{display:block;padding:10px;border-radius:18px;transition:transform .2s,background .2s}
+.logos a:hover,.logos a:focus-visible{background:var(--mint);transform:translateY(-2px);outline:none}
+.logos img{display:block;height:96px;width:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;max-width:760px;margin:0 auto}
+.tiles a{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 18px;border-radius:20px;background:linear-gradient(135deg,#f1f9f0,#e6f3e7);text-decoration:none;font-weight:700;color:var(--deep)}
+.tiles a::before{content:"";flex:none;width:26px;height:30px;background:linear-gradient(135deg,var(--lime),var(--sage));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+@media(max-width:600px){.logos img{height:76px}}
 </style>
 <div class="links" aria-label="Enlaces útiles"><div class="w">
-  <a href="https://www.izt.uam.mx/">UAM Iztapalapa</a>
-  <a href="https://cbs.izt.uam.mx/">División de Ciencias Biológicas y de la Salud</a>
-  <a href="https://www.izt.uam.mx/uami/legislacion/reglamento_organos_colegiados.pdf">Reglamento de los órganos colegiados (RIOCA)</a>
-  <a href="https://www.instagram.com/nucleotidos.uami/">Instagram de la planilla</a>
+  <p class="lt">Enlaces institucionales</p>
+  <div class="logos">
+    <a href="https://www.izt.uam.mx/"><img src="logo-uami.png" alt="Universidad Autónoma Metropolitana, Unidad Iztapalapa"></a>
+    <a href="https://cbs.izt.uam.mx/"><img src="logo-cbs.png" alt="División de Ciencias Biológicas y de la Salud"></a>
+  </div>
+  <div class="tiles">
+    <a href="https://www.izt.uam.mx/uami/legislacion/reglamento_organos_colegiados.pdf">Reglamento de los órganos colegiados (RIOCA)</a>
+    <a href="https://www.instagram.com/nucleotidos.uami/">Instagram de la planilla</a>
+  </div>
 </div></div>
 
 <style>
