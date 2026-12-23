@@ -60,7 +60,7 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
 </style>
 <nav class="menu" id="menu" aria-label="Principal"><div class="w scroll">
   <a class="mini" href="#inicio" aria-label="Inicio"><svg width="36" height="40" viewBox="0 0 40 44" aria-hidden="true"><polygon points="20,2 38,12 38,32 20,42 2,32 2,12" fill="#fff"/><text x="20" y="29" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="19" fill="#1f5c3d">N</text></svg></a>
-  <ul><li><a class="it" href="#diego">¿Quién es Diego?</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#preguntas">Preguntas</a></li><li><a class="it" href="#contacto">Contacto</a></li></ul>
+  <ul><li><a class="it" href="#diego">¿Quién es Diego?</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#plan">Plan de trabajo</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#preguntas">Preguntas</a></li><li><a class="it" href="#contacto">Contacto</a></li></ul>
 </div></nav>
 
 <main id="contenido">
@@ -130,18 +130,36 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:20px;margin-top:28px}
 .card{background:var(--card);border-radius:var(--r2);padding:26px 24px;box-shadow:var(--sh)}
 .card .n{width:46px;height:46px;border-radius:var(--r1);display:grid;place-items:center;font-weight:800;font-size:21px;color:#fff;background:linear-gradient(135deg,var(--sage),var(--mid))}
-.card h3{font-size:20px;margin:16px 0 10px}
-.dlp{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:28px;background:linear-gradient(135deg,#eef8ef,#e3f1e5 60%,#eef6df);border-radius:var(--r2);padding:22px 24px}
-.dlp div{flex:1 1 260px}.dlp b{display:block;font-size:19px;color:var(--ink)}.dlp span{font-size:15px;color:var(--mut)}.card ul{padding-left:18px;margin:0}.card li{margin-bottom:6px;font-size:16px}
+.card h3{font-size:20px;margin:16px 0 10px}.card ul{padding-left:18px;margin:0}.card li{margin-bottom:6px;font-size:16px}
 </style>
 <section id="propuestas" class="alt"><div class="w">
   <h2>Ejes de trabajo</h2>
   <p class="lead">Trabajaremos por y para las y les estudiantes del departamento, con propuestas que caben en lo que el Consejo Académico decide o puede llevar a otros órganos.</p>
   <div class="grid" id="ejes"></div>
-  <div class="dlp">
-    <svg width="52" height="58" viewBox="0 0 40 44" aria-hidden="true"><polygon points="20,2 38,12 38,32 20,42 2,32 2,12" fill="#1f5c3d"/><text x="20" y="27" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="10" fill="#fff">PDF</text></svg>
-    <div><b>Plan de Trabajo 2027-2029</b><span>Ejes, marco normativo, compromisos e indicadores, con diagramas y ejemplos.</span></div>
-    <a class="btn" href="plan-de-trabajo-nucleotidos.pdf" download>Descargar el plan</a>
+</div></section>
+
+<style>
+#plan{background:radial-gradient(50% 70% at 85% 20%,#d7ecc0,transparent 70%),radial-gradient(45% 70% at 10% 90%,#cfe6d6,transparent 70%),linear-gradient(160deg,#f4faf2,#e6f3e8)}
+#plan .w{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:56px;align-items:center}
+.cov{position:relative;z-index:0;justify-self:center;width:min(340px,80vw)}
+.cov img{display:block;width:100%;border-radius:10px;box-shadow:0 30px 60px #1f5c3d40,0 6px 14px #1f5c3d26;transform:rotate(-3deg)}
+.cov::after{content:"";position:absolute;inset:14px -14px -14px 14px;border-radius:10px;background:#ffffffb3;z-index:-1;transform:rotate(3deg)}
+.pill{display:inline-block;background:var(--deep);color:#fff;border-radius:999px;padding:6px 16px;font-weight:700;font-size:14px;margin-bottom:14px}
+.toc{columns:2;column-gap:28px;padding:0;margin:18px 0 28px;list-style:none;counter-reset:t}
+.toc li{break-inside:avoid;display:flex;gap:10px;align-items:center;padding:7px 0;font-weight:700;font-size:15px;color:var(--ink);counter-increment:t}
+.toc li::before{content:counter(t);flex:none;width:26px;height:29px;display:grid;place-items:center;font-size:12px;color:#fff;background:var(--mid);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.acts{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.meta{font-size:14px;color:var(--mut)}
+@media(max-width:760px){#plan .w{grid-template-columns:1fr;gap:36px}.toc{columns:1}}
+</style>
+<section id="plan"><div class="w">
+  <a class="cov" href="plan-de-trabajo-nucleotidos.pdf"><img src="portada-plan.jpg" width="620" height="877" loading="lazy" alt="Portada del Plan de Trabajo de la planilla Nucleótidos"></a>
+  <div>
+    <span class="pill">Documento completo · PDF</span>
+    <h2>Plan de Trabajo 2027-2029</h2>
+    <p class="lead">El proyecto completo de la planilla: marco normativo, contexto del departamento, ejes de trabajo con rutas institucionales y ejemplos, compromisos e indicadores para verificar su cumplimiento.</p>
+    <ol class="toc"><li>Presentación y objetivo</li><li>Principios A, T, C, G</li><li>Marco normativo</li><li>Contexto del departamento</li><li>Ejes de trabajo</li><li>Participación y rendición de cuentas</li><li>Indicadores de seguimiento</li><li>Compromiso final y fuentes</li></ol>
+    <div class="acts"><a class="btn" href="plan-de-trabajo-nucleotidos.pdf" download>Descargar el plan</a><a class="btn ghost" href="plan-de-trabajo-nucleotidos.pdf" style="box-shadow:var(--sh)">Leer en línea</a><span class="meta">15 páginas · 1 MB</span></div>
   </div>
 </div></section>
 
@@ -260,7 +278,7 @@ footer{background:linear-gradient(160deg,#e8f5ea,#d6ecd9 55%,#e9f3d8);color:var(
   <div class="fg">
     <nav aria-label="Secciones"><a href="#diego">¿Quién es Diego?</a><a href="#propuestas">Propuestas</a><a href="#compromisos">Compromisos</a><a href="#consejo">El Consejo</a></nav>
     <div class="fc"><img src="logo-nucleotidos.png" width="960" height="256" loading="lazy" alt="Nucleótidos"><em>Por la razón en el tiempo, abierta la casa está.</em></div>
-    <nav aria-label="Más"><a href="plan-de-trabajo-nucleotidos.pdf">Plan de Trabajo (PDF)</a><a href="#proceso">Proceso electoral</a><a href="#preguntas">Preguntas frecuentes</a><a href="#contacto">Contacto</a><a href="#inicio">Volver arriba</a></nav>
+    <nav aria-label="Más"><a href="#plan">Plan de trabajo</a><a href="#proceso">Proceso electoral</a><a href="#preguntas">Preguntas frecuentes</a><a href="#contacto">Contacto</a><a href="#inicio">Volver arriba</a></nav>
   </div>
   <p class="legal">Sitio de campaña de la planilla Nucleótidos, Departamento de Ciencias de la Salud. No es un sitio oficial de la Universidad Autónoma Metropolitana y es independiente del Movimiento Estudiantil UAM-I.</p>
 </div></footer>
