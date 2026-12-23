@@ -107,6 +107,16 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
 .chips span{background:linear-gradient(135deg,#eaf6ec,#f2f8e6);border-radius:999px;padding:7px 14px;font-weight:700;font-size:14px;color:var(--deep)}
 .dl{display:grid;gap:14px;margin:0 0 26px}
 .dl div{border-left:4px solid var(--sage);padding-left:14px}.dl b{display:block;color:var(--ink);font-size:15px}
+#diego .w.tray{display:block;margin-top:56px}
+.th{font-size:22px;margin:0 0 18px;color:var(--ink)}
+.tg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.tc{background:var(--card);border-radius:var(--r2);padding:22px 24px;box-shadow:var(--sh)}
+.tc.wide{grid-column:1/-1}
+.tc>b{display:block;font-size:17px;color:var(--deep);margin-bottom:6px}
+.tc ul,.tc ol{margin:6px 0 0;padding-left:20px}.tc li{margin-bottom:10px;font-size:15.5px}
+.pubs li span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.pubs a{word-break:break-all}
+@media(max-width:760px){.tg{grid-template-columns:1fr}}
 @media(max-width:760px){#diego .w{grid-template-columns:1fr;gap:28px}.ph{max-width:360px;margin:auto;width:100%}}
 </style>
 <section id="diego"><div class="w">
@@ -115,16 +125,24 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
     <img src="diego.jpg" alt="Diego Isaac" loading="lazy" onerror="this.remove()">
   </div>
   <div>
-    <span class="role">Candidato titular</span>
+    <span class="role">Candidato titular · Semblanza</span>
     <h2>Diego Isaac</h2>
     <p class="sub">Licenciatura en Biología Experimental · UAM Iztapalapa</p>
-    <p class="lead">Alumno-investigador en el campo de las ciencias ambientales y de la vida. Su candidatura plantea como primer eje del plan de trabajo la integración temprana del alumnado a la investigación científica.</p>
-    <p class="sub" style="margin-top:4px">Líneas de investigación</p>
+    <p class="lead">Diego Isaac Morrongo Romero es alumno de la Licenciatura en Biología Experimental de la Universidad Autónoma Metropolitana, Unidad Iztapalapa, y alumno-investigador en química ambiental, geoquímica, microbiología edáfica y biología molecular. Su trabajo se centra en la inmovilización de metales pesados en suelos agrícolas contaminados mediante enmiendas de residuos agroalimentarios, y en la modelación del equilibrio químico y de la sorción de contaminantes en el suelo.</p>
+    <p class="sub" style="margin-top:4px">Áreas de investigación</p>
     <div class="chips"><span>Química ambiental</span><span>Geoquímica</span><span>Microbiología edáfica</span><span>Biología molecular</span></div>
     <div class="dl">
       <div><b>Afiliaciones científicas</b>Royal Society of Chemistry (Reino Unido) · Sociedad Latinoamericana de la Ciencia del Suelo</div>
     </div>
     <a class="btn ghost" href="https://orcid.org/0009-0003-7658-871X" style="box-shadow:var(--sh)">Perfil ORCID</a>
+  </div>
+</div>
+<div class="w tray">
+  <h3 class="th">Trayectoria académica</h3>
+  <div class="tg">
+    <article class="tc wide"><b>Productos de investigación</b><small style="margin:0 0 8px">Depositados en Zenodo, repositorio de acceso abierto</small><ol class="pubs" id="pubs"></ol></article>
+    <article class="tc"><b>Participaciones académicas</b><ul id="parts"></ul></article>
+    <article class="tc"><b>Distinciones</b><ul><li>Tercer lugar nacional, Concurso de Prototipos de la Dirección General de Educación Tecnológica Industrial (DGETI)</li></ul></article>
   </div>
 </div></section>
 
@@ -300,6 +318,14 @@ $('prev').addEventListener('click',()=>{go(cur-1);stop()});$('next').addEventLis
 tr.tabIndex=0;tr.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){go(cur-1);stop()}if(e.key==='ArrowRight'){go(cur+1);stop()}});
 if(!matchMedia('(prefers-reduced-motion:reduce)').matches){timer=setInterval(()=>{if(!document.hidden)go(cur+1)},7000);tr.addEventListener('pointerdown',stop,{passive:true})}
 const menu=$('menu');new IntersectionObserver(([e])=>menu.classList.toggle('stuck',!e.isIntersecting)).observe(document.querySelector('.brand'));
+const pubs=[
+ ["Inmovilización de Pb(II) en un suelo agrícola contaminado del Alto Lerma mediante una enmienda de residuos agroalimentarios: precipitación de cerusita inducida por calcita biogénica, complejación con biomasa y modelación del equilibrio químico","Artículo · Zenodo, 2026","10.5281/zenodo.23967723"],
+ ["Fundamentación termodinámica y evaluación experimental de la inmovilización de Pb²⁺, Cd²⁺ y Hg²⁺ en suelos agrícolas de Lerma, Estado de México, por precipitación de carbonatos metálicos, sustitución en calcita y complejación con grupos carboxilo, fenólicos y tiol de cáscara de huevo, naranja y plátano","Artículo · Zenodo, 2026","10.5281/zenodo.23840033"],
+ ["Supplementary code for: A lattice model for the enantioselective cooperative sorption of chiral pesticides in soil","Software · Zenodo, 2026","10.5281/zenodo.24232651"]
+];
+$('pubs').innerHTML=pubs.map(([t,m,d])=>`<li>${t}<span>${m} · DOI: <a href="https://doi.org/${d}">${d}</a></span></li>`).join('');
+const parts=["Foro de Química Ambiental, Facultad de Química, Universidad Autónoma del Estado de México, 2026","Foro de Remediación del Río Atoyac","1.ª y 2.ª Jornada de Bioquímica de Proteínas"];
+$('parts').innerHTML=parts.map(p=>`<li>${p}</li>`).join('');
 const ejes=[
  ["Investigación desde el inicio de la carrera",["Integrar al alumnado a proyectos de investigación desde los primeros trimestres.","Que los proyectos propios puedan realizarse cuando la academia los considere viables, sin esperar al proyecto terminal.","Llevar la propuesta al Consejo Académico y, por su conducto, al Consejo Divisional de CBS."]],
  ["Laboratorios dignos",["Instalaciones, equipo, materiales y reactivos suficientes para la docencia y la investigación.","Un diagnóstico hecho con el alumnado, presentado en la discusión del presupuesto."]],
