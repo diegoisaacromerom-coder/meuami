@@ -318,6 +318,7 @@ small{display:block;color:var(--mut);margin-top:8px;font-size:13px}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;max-width:760px;margin:0 auto}
 .tiles a{display:flex;align-items:center;gap:12px;min-height:64px;padding:12px 18px;border-radius:var(--r2);background:linear-gradient(135deg,#f1f9f0,#e6f3e7);text-decoration:none;font-weight:700;color:var(--deep)}
 .tiles a::before{content:"";flex:none;width:24px;height:28px;background:linear-gradient(135deg,var(--lime),var(--sage));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.tiles a.ic::before{display:none}.tiles a.ic img{flex:none;width:44px;height:44px}
 @media(max-width:600px){.logos img{height:76px}}
 </style>
 <div class="links"><div class="w">
@@ -327,7 +328,7 @@ small{display:block;color:var(--mut);margin-top:8px;font-size:13px}
     <a href="https://cbs.izt.uam.mx/"><img src="logo-cbs.png" width="565" height="353" loading="lazy" alt="División de Ciencias Biológicas y de la Salud"></a>
   </div>
   <div class="tiles">
-    <a href="https://www.izt.uam.mx/uami/legislacion/reglamento_organos_colegiados.pdf">Reglamento de los órganos colegiados (RIOCA)</a>
+    <a class="ic" href="rioca-uam-julio-2026.pdf" target="_blank" rel="noopener"><img src="logo-uam-circulo.png" width="44" height="44" alt=""><span>Reglamento de los órganos colegiados (RIOCA)<small style="margin:2px 0 0">Legislación UAM, julio 2026 · PDF</small></span></a>
     <a href="https://www.instagram.com/nucleotidos.uami/">Instagram de la planilla</a>
   </div>
 </div></div>
