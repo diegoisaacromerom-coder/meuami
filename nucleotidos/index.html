@@ -60,7 +60,7 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
 </style>
 <nav class="menu" id="menu" aria-label="Principal"><div class="w scroll">
   <a class="mini" href="#inicio" aria-label="Inicio"><svg width="36" height="40" viewBox="0 0 40 44" aria-hidden="true"><polygon points="20,2 38,12 38,32 20,42 2,32 2,12" fill="#fff"/><text x="20" y="29" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="19" fill="#1f5c3d">N</text></svg></a>
-  <ul><li><a class="it" href="#diego">Perfil del candidato</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#plan">Plan de trabajo</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#preguntas">Preguntas</a></li><li><a class="it" href="#contacto">Contacto</a></li></ul>
+  <ul><li><a class="it" href="#diego">Perfil del candidato</a></li><li><a class="it" href="#propuestas">Propuestas</a></li><li><a class="it" href="#plan">Plan de trabajo</a></li><li><a class="it" href="#encuesta">Encuesta</a></li><li><a class="it" href="#compromisos">Compromisos</a></li><li><a class="it" href="#consejo">El Consejo</a></li><li><a class="it" href="#proceso">Proceso electoral</a></li><li><a class="it" href="#preguntas">Preguntas</a></li><li><a class="it" href="#contacto">Contacto</a></li></ul>
 </div></nav>
 
 <main id="contenido">
@@ -89,7 +89,7 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
   <div class="track" id="track">
     <div class="slide s1"><div class="sc"><p class="quote">Por la razón en el tiempo, <em>abierta la casa está.</em></p><a class="btn" href="#propuestas">Conoce nuestras propuestas</a></div></div>
     <div class="slide s2"><div class="sc glass"><p class="big">¿Qué es el Departamento de Ciencias de la Salud?</p><p>Dónde está, qué hace y cómo elige a su representante ante el Consejo Académico.</p><a class="btn" href="#consejo">Descúbrelo</a></div></div>
-    <div class="slide s3"><div class="sc"><img src="logo-dialogo.png" width="814" height="265" alt="Ciencias de la Salud en diálogo" loading="lazy"><p class="big" style="margin-top:18px">¿Qué le falta a nuestro departamento?</p><a class="btn" href="#contacto">Cuéntanos</a></div></div>
+    <div class="slide s3"><div class="sc"><img src="logo-dialogo.png" width="814" height="265" alt="Ciencias de la Salud en diálogo" loading="lazy"><p class="big" style="margin-top:18px">¿Qué le falta a nuestro departamento?</p><a class="btn" href="#encuesta">Responde la encuesta</a></div></div>
   </div>
   <button class="ar p" id="prev" aria-label="Aviso anterior">‹</button><button class="ar n" id="next" aria-label="Aviso siguiente">›</button>
   <div class="dots" id="dots"></div>
@@ -180,6 +180,36 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
     <p class="lead">El proyecto completo de la planilla: marco normativo, contexto del departamento, ejes de trabajo con rutas institucionales y ejemplos, compromisos e indicadores para verificar su cumplimiento.</p>
     <ol class="toc"><li>Presentación y objetivo</li><li>Principios A, T, C, G</li><li>Marco normativo</li><li>Contexto del departamento</li><li>Ejes de trabajo</li><li>Participación y rendición de cuentas</li><li>Indicadores de seguimiento</li><li>Compromiso final y fuentes</li></ol>
     <div class="acts"><a class="btn" href="plan-de-trabajo-nucleotidos.pdf" download>Descargar el plan</a><a class="btn ghost" href="plan-de-trabajo-nucleotidos.pdf" style="box-shadow:var(--sh)">Leer en línea</a><span class="meta">15 páginas · 1 MB</span></div>
+  </div>
+</div></section>
+
+<style>
+#encuesta{background:radial-gradient(40% 80% at 90% 10%,#e3f1d2,transparent 70%),#fbfdf9}
+#encuesta .w{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:48px;align-items:center}
+.svy{background:var(--card);border-radius:var(--r2);padding:28px;box-shadow:var(--sh)}
+.svy ul{list-style:none;padding:0;margin:0 0 22px}
+.svy li{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #e3efe0;font-size:16px}
+.svy li:last-child{border-bottom:0}
+.svy li b{flex:none;width:30px;height:33px;display:grid;place-items:center;color:#fff;background:var(--mid);font-size:13px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.ejes-s{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 0}
+.ejes-s span{background:var(--mint);color:var(--deep);border-radius:999px;padding:6px 14px;font-weight:700;font-size:14px}
+@media(max-width:760px){#encuesta .w{grid-template-columns:1fr;gap:28px}}
+</style>
+<section id="encuesta"><div class="w">
+  <div>
+    <span class="pill">Diagnóstico · Encuesta</span>
+    <h2>¿Qué le falta a nuestro departamento?</h2>
+    <p class="lead">Queremos propuestas construidas con datos y evidencias. Esta encuesta sigue los cuatro ejes del plan de trabajo y recoge tus sugerencias, quejas e ideas sobre el Departamento de Ciencias de la Salud.</p>
+    <div class="ejes-s"><span>Investigación temprana</span><span>Laboratorios dignos</span><span>Personal académico</span><span>Participación</span></div>
+  </div>
+  <div class="svy">
+    <ul>
+      <li><b>1</b><span><strong>Anónima.</strong> No pedimos tu nombre; el correo es opcional.</span></li>
+      <li><b>2</b><span><strong>5 minutos.</strong> Seis secciones breves, una por eje.</span></li>
+      <li><b>3</b><span><strong>Con evidencias.</strong> Puedes adjuntar fotos o documentos de lo que describes.</span></li>
+      <li><b>4</b><span><strong>Resultados públicos.</strong> Publicaremos los resultados agregados en este sitio.</span></li>
+    </ul>
+    <a class="btn" href="https://tally.so/r/xVZkMr" target="_blank" rel="noopener">Responder la encuesta</a>
   </div>
 </div></section>
 
@@ -298,7 +328,7 @@ footer{background:linear-gradient(160deg,#e8f5ea,#d6ecd9 55%,#e9f3d8);color:var(
   <div class="fg">
     <nav aria-label="Secciones"><a href="#diego">Perfil del candidato</a><a href="#propuestas">Propuestas</a><a href="#compromisos">Compromisos</a><a href="#consejo">El Consejo</a></nav>
     <div class="fc"><img src="logo-nucleotidos.png" width="960" height="256" loading="lazy" alt="Nucleótidos"><em>Por la razón en el tiempo, abierta la casa está.</em></div>
-    <nav aria-label="Más"><a href="#plan">Plan de trabajo</a><a href="#proceso">Proceso electoral</a><a href="#preguntas">Preguntas frecuentes</a><a href="#contacto">Contacto</a><a href="#inicio">Volver arriba</a></nav>
+    <nav aria-label="Más"><a href="#plan">Plan de trabajo</a><a href="#encuesta">Encuesta</a><a href="#proceso">Proceso electoral</a><a href="#preguntas">Preguntas frecuentes</a><a href="#contacto">Contacto</a><a href="#inicio">Volver arriba</a></nav>
   </div>
   <p class="legal">Sitio de campaña de la planilla Nucleótidos, Departamento de Ciencias de la Salud. No es un sitio oficial de la Universidad Autónoma Metropolitana y es independiente del Movimiento Estudiantil UAM-I.</p>
 </div></footer>
