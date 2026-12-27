@@ -235,11 +235,32 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
 .fact{background:var(--card);border-radius:var(--r2);padding:22px;font-size:16px;box-shadow:var(--sh)}
 .fact strong{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
 small{display:block;color:var(--mut);margin-top:8px;font-size:13px}
+.prog{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.pc{background:var(--card);border-radius:var(--r2);padding:24px;box-shadow:var(--sh)}
+.pc .lvl{display:inline-block;background:linear-gradient(135deg,var(--lime),var(--sage));color:var(--ink);border-radius:999px;padding:5px 14px;font-weight:800;font-size:13px;margin-bottom:8px}
+.pc ul{list-style:none;padding:0;margin:0}
+.pc li{padding:12px 0;border-bottom:1px solid #e3efe0;font-size:16px}.pc li:last-child{border-bottom:0}
+.pc li strong{display:block;color:var(--ink)}.pc li em{display:block;font-style:normal;font-size:14px;color:var(--mut);margin-top:2px}
+@media(max-width:760px){.prog{grid-template-columns:1fr}}
 </style>
 <section id="consejo"><div class="w">
   <h2>El departamento y el Consejo Académico</h2>
   <div class="route"><span>UAM Iztapalapa</span><i aria-hidden="true">→</i><span>División de CBS</span><i aria-hidden="true">→</i><span class="on">Departamento de Ciencias de la Salud</span></div>
   <div class="facts" id="facts"></div>
+  <h3 class="th" style="margin-top:48px">¿Quiénes conformamos el departamento?</h3>
+  <p style="margin:0 0 18px;max-width:760px">En la elección de representantes ante el Consejo Académico, el alumnado de estos programas vota por el Departamento de Ciencias de la Salud.</p>
+  <div class="prog">
+    <article class="pc"><span class="lvl">Licenciatura</span><ul>
+      <li><strong>Biología Experimental</strong></li>
+      <li><strong>Medicina</strong><em>De nueva creación. Su primera generación ingresa en el trimestre 27-I.</em></li>
+    </ul></article>
+    <article class="pc"><span class="lvl">Posgrado</span><ul>
+      <li><strong>Posgrado en Biología Experimental</strong></li>
+      <li><strong>Especialización en Acupuntura y Fitoterapia</strong></li>
+      <li><strong>Especialización en Física Médica Clínica</strong></li>
+    </ul></article>
+  </div>
+  <small>Fuente: Convocatoria para la elección de representantes ante el Consejo Académico de la Unidad Iztapalapa, periodo 2025-2027 (Acta de la sesión 529). Medicina se incorpora con su primera generación.</small>
 </div></section>
 
 <style>
