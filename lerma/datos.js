@@ -1,5 +1,7 @@
-/* Contenido del micrositio de Lerma.
-   Para publicar algo nuevo solo se agrega una entrada a la lista que
+/* Contenido de respaldo del micrositio de Lerma.
+   Cuando el servidor esté conectado (lerma/config.js), todo se publica desde
+   el panel (meuami.org/lerma/panel/) y este archivo solo se usa si el servidor
+   no responde. Mientras tanto, para publicar algo nuevo solo se agrega una entrada a la lista que
    corresponda; el diseño no se toca. Las fechas van como "AAAA-MM-DD"
    para que el orden y los filtros funcionen solos.
 

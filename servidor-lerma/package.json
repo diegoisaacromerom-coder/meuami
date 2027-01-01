@@ -1,0 +1,14 @@
+{
+  "name": "lerma-meuami",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Servidor del micrositio de Lerma (meuami.org/lerma): cuentas, secciones, permisos y archivos.",
+  "scripts": {
+    "local": "wrangler dev --local --port 8788",
+    "publicar": "wrangler deploy",
+    "prueba": "node pruebas.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.164.0"
+  }
+}

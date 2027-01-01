@@ -1,0 +1,20 @@
+# Servidor del micrositio de Lerma (meuami.org/lerma/).
+# Es otro Worker, otra base y otro almacén que los de Iztapalapa: no se tocan.
+#
+# Secretos (no van aquí; los pide el botón de despliegue o se ponen en el
+# tablero, Settings > Variables and Secrets):
+#   SECRETO            frase larga y al azar. Protege contraseñas y firma enlaces. No se cambia después.
+#   CLAVE_INSTALACION  frase para crear la primera cuenta de administración. Se puede borrar después.
+
+name = "lerma-meuami"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
+keep_vars = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lerma"
+
+# Archivos en Workers KV: 1 GB gratis, sin tarjeta, hasta 25 MB por archivo.
+[[kv_namespaces]]
+binding = "ARCHIVOS_KV"

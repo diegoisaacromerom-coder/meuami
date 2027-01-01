@@ -102,6 +102,8 @@ section.sec{padding-top:64px;padding-bottom:24px}
 .doc h3{margin:2px 0 2px;font-size:17px;line-height:1.3}
 .doc p{margin:0;font-size:14px;color:var(--muted)}
 .doc .btn{margin:0}
+.doc .bts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
+.com .btn + .btn{margin-top:4px}
 .vacio{background:var(--card);border:2px dashed var(--rule);border-radius:16px;padding:28px;text-align:center;color:var(--muted)}
 .vacio b{display:block;color:var(--mor-hondo);font-size:17px;margin-bottom:4px}
 footer{margin-top:64px;padding:32px 0 40px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--muted)}
@@ -115,6 +117,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   nav a{padding:6px 8px;font-size:12.5px;white-space:nowrap}
   .marca span{display:none}
   .doc{grid-template-columns:1fr;gap:8px}
+  .doc .bts{align-items:flex-start}
 }
 @media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
@@ -127,7 +130,7 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       <div class="ph" aria-hidden="true">L</div>
       <span id="nombre-marca">Lerma</span>
     </a>
-    <nav aria-label="Secciones">
+    <nav aria-label="Secciones" id="nav">
       <a href="#comunicados">Comunicados</a>
       <a href="#documentos">Documentos y minutas</a>
     </nav>
@@ -163,19 +166,12 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </section>
   <div class="franja" aria-hidden="true"><span style="background:var(--azc)"></span><span style="background:var(--cua)"></span><span style="background:var(--izt)"></span><span style="background:var(--ler)"></span><span style="background:var(--xoc)"></span></div>
 
-  <section class="sec w" id="comunicados" aria-labelledby="t-coms">
-    <h2 id="t-coms">Comunicados</h2>
-    <p class="lede">Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma. Del más reciente al más antiguo.</p>
-    <div class="filtros" id="f-coms" role="group" aria-label="Filtrar comunicados por tipo"></div>
-    <div class="coms" id="coms"></div>
+  <div id="secciones">
+  <section class="sec w" id="comunicados" aria-labelledby="t-comunicados">
+    <h2 id="t-comunicados">Comunicados</h2>
+    <p class="lede">Cargando…</p>
   </section>
-
-  <section class="sec w" id="documentos" aria-labelledby="t-docs">
-    <h2 id="t-docs">Documentos y minutas</h2>
-    <p class="lede">Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.</p>
-    <div class="filtros" id="f-docs" role="group" aria-label="Filtrar documentos por tipo"></div>
-    <div class="docs" id="docs"></div>
-  </section>
+  </div>
 </main>
 
 <footer>
@@ -185,64 +181,108 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </div>
 </footer>
 
+<script src="config.js"></script>
 <script src="datos.js"></script>
 <script>
+// Secciones públicas: se leen del servidor de Lerma (config.js). Si aún no hay
+// servidor o no responde, se usa lo que haya en datos.js.
 (function(){
+  const CFG = window.LERMA_CONFIG || {};
+  const BASE = String(CFG.SERVIDOR || "").replace(/\/+$/, "");
   const D = window.LERMA || {comunicados:[], documentos:[]};
   const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
   const fecha = iso => { const p = String(iso||"").split("-"); return p.length === 3 ? `${+p[2]} ${MES[+p[1]-1]} ${p[0]}` : esc(iso); };
-  // Solo se enlazan archivos del propio sitio o direcciones https.
-  const enlace = u => /^(docs\/[\w.\-\/]+|https:\/\/[^\s"'<>]+)$/.test(String(u||"")) ? u : "";
+  // Solo se enlazan archivos del propio sitio, del servidor de Lerma o direcciones https.
+  const enlace = u => /^(docs\/[\w.\-\/]+|https:\/\/[^\s"'<>]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s"'<>]*)$/.test(String(u||"")) ? u : "";
   const orden = l => l.slice().sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)));
+  const slug = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 
   if (D.nombre){
     document.getElementById("nombre-hero").textContent = D.nombre;
     document.getElementById("pie").textContent = D.nombre + (D.revisado ? " · información revisada el " + fecha(D.revisado) : "");
   }
 
-  function filtros(id, lista, pinta){
-    const tipos = [...new Set(lista.map(x => x.tipo).filter(Boolean))];
-    const caja = document.getElementById(id);
-    if (tipos.length < 2){ caja.hidden = true; pinta(null); return; }
-    caja.innerHTML = ["Todos", ...tipos].map((t,i) => `<button type="button" aria-pressed="${i===0}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
-    caja.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
-      caja.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
-      pinta(b.dataset.t === "Todos" ? null : b.dataset.t);
-    });
-    pinta(null);
+  // datos.js con la misma forma que la respuesta del servidor.
+  function desdeDatos(){
+    const a = x => x.archivo ? [{url: x.archivo, nombre: "", mime: /\.pdf$/i.test(x.archivo) ? "application/pdf" : ""}] : [];
+    return [
+      {id:"comunicados", nombre:"Comunicados", descripcion:"Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma. Del más reciente al más antiguo.",
+        entradas:(D.comunicados||[]).map(x => ({...x, archivos:a(x)}))},
+      {id:"documentos", nombre:"Documentos y minutas", descripcion:"Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.",
+        entradas:(D.documentos||[]).map(x => ({...x, texto:x.resumen||x.texto||"", archivos:a(x)}))},
+    ];
+  }
+
+  function desdeServidor(){
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
+    return fetch(BASE + "/api/publico", {signal: ctl.signal}).then(r => { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => j.secciones.map(s => ({...s, entradas: s.entradas.map(e => ({...e, archivos: e.archivos.map(x => ({...x, url: BASE + "/archivo/" + x.id}))}))})));
   }
 
   const vacio = (t, s) => `<div class="vacio"><b>${t}</b>${s}</div>`;
+  const botonArchivo = (x, n) => {
+    const u = enlace(x.url); if (!u) return "";
+    const pdf = x.mime === "application/pdf", img = /^image\//.test(x.mime || "");
+    const txt = n > 1 && x.nombre ? (pdf ? "PDF: " : img ? "Imagen: " : "") + x.nombre : (pdf ? "Ver el PDF" : img ? "Ver la imagen" : "Descargar el archivo");
+    return `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
+  };
 
-  const coms = orden(D.comunicados || []);
-  filtros("f-coms", coms, tipo => {
-    const l = coms.filter(x => !tipo || x.tipo === tipo);
-    document.getElementById("coms").innerHTML = l.length ? l.map(x => {
-      const a = enlace(x.archivo);
-      return `<article class="com">
-        <div class="meta">${fecha(x.fecha)} · ${esc(x.tipo)}</div>
-        <h3>${esc(x.titulo)}</h3>
-        ${x.de ? `<div class="de">${esc(x.de)}</div>` : ""}
-        ${x.texto ? `<details><summary>Leer el comunicado</summary><p class="txt">${esc(x.texto)}</p></details>` : ""}
-        ${a ? `<a class="btn" href="${esc(a)}" target="_blank" rel="noopener">Ver el original</a>` : ""}
-      </article>`;
-    }).join("") : vacio("Todavía no hay comunicados publicados", "Aparecerán aquí en cuanto la asamblea los haga públicos.");
-  });
+  function tarjeta(x){
+    return `<article class="com">
+      <div class="meta">${fecha(x.fecha)}${x.tipo ? " · " + esc(x.tipo) : ""}</div>
+      <h3>${esc(x.titulo)}</h3>
+      ${x.de ? `<div class="de">${esc(x.de)}</div>` : ""}
+      ${x.texto ? `<details><summary>Leer el texto</summary><p class="txt">${esc(x.texto)}</p></details>` : ""}
+      ${x.archivos.map(a => botonArchivo(a, x.archivos.length)).join("")}
+    </article>`;
+  }
+  function renglon(x){
+    return `<article class="doc">
+      <div class="f">${fecha(x.fecha)}</div>
+      <div>${x.tipo ? `<span class="t">${esc(x.tipo)}</span>` : ""}<h3>${esc(x.titulo)}</h3>${x.de ? `<p>${esc(x.de)}</p>` : ""}
+        ${x.texto ? `<p>${esc(x.texto.length > 280 ? x.texto.slice(0, 280) + "…" : x.texto)}</p>` : ""}</div>
+      <div class="bts">${x.archivos.map(a => botonArchivo(a, x.archivos.length)).join("") || "<span></span>"}</div>
+    </article>`;
+  }
 
-  const docs = orden(D.documentos || []);
-  filtros("f-docs", docs, tipo => {
-    const l = docs.filter(x => !tipo || x.tipo === tipo);
-    document.getElementById("docs").innerHTML = l.length ? l.map(x => {
-      const a = enlace(x.archivo);
-      return `<article class="doc">
-        <div class="f">${fecha(x.fecha)}</div>
-        <div><span class="t">${esc(x.tipo)}</span><h3>${esc(x.titulo)}</h3>${x.resumen ? `<p>${esc(x.resumen)}</p>` : ""}</div>
-        ${a ? `<a class="btn" href="${esc(a)}" target="_blank" rel="noopener">Descargar PDF</a>` : "<span></span>"}
-      </article>`;
-    }).join("") : vacio("Todavía no hay documentos publicados", "Las minutas, oficios y acuerdos se subirán aquí completos.");
-  });
+  function pintar(secs){
+    const caja = document.getElementById("secciones");
+    const nav = document.getElementById("nav");
+    if (!secs.length){ caja.innerHTML = `<section class="sec w">${vacio("Todavía no hay secciones publicadas", "Vuelve pronto.")}</section>`; nav.innerHTML = ""; return; }
+    secs.forEach(s => { s.ancla = /^[a-z0-9-]+$/.test(s.id) ? s.id : slug(s.nombre); });
+    nav.innerHTML = secs.map(s => `<a href="#${esc(s.ancla)}">${esc(s.nombre)}</a>`).join("");
+    caja.innerHTML = secs.map(s => `<section class="sec w" id="${esc(s.ancla)}" aria-labelledby="t-${esc(s.ancla)}">
+      <h2 id="t-${esc(s.ancla)}">${esc(s.nombre)}</h2>
+      ${s.descripcion ? `<p class="lede">${esc(s.descripcion)}</p>` : ""}
+      <div class="filtros" role="group" aria-label="Filtrar ${esc(s.nombre)} por tipo"></div>
+      <div class="${s.id === "comunicados" ? "coms" : "docs"}"></div>
+    </section>`).join("");
+    secs.forEach(s => {
+      const sec = document.getElementById(s.ancla);
+      const lista = orden(s.entradas || []);
+      const cont = sec.querySelector(".coms, .docs"), fil = sec.querySelector(".filtros");
+      const pinta = tipo => {
+        const l = lista.filter(x => !tipo || x.tipo === tipo);
+        cont.innerHTML = l.length ? l.map(s.id === "comunicados" ? tarjeta : renglon).join("")
+          : vacio("Todavía no hay nada publicado aquí", "Aparecerá en cuanto se haga público.");
+      };
+      const tipos = [...new Set(lista.map(x => x.tipo).filter(Boolean))];
+      if (tipos.length < 2){ fil.hidden = true; pinta(null); return; }
+      fil.innerHTML = ["Todos", ...tipos].map((t,i) => `<button type="button" aria-pressed="${i===0}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+      fil.addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        fil.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+        pinta(b.dataset.t === "Todos" ? null : b.dataset.t);
+      });
+      pinta(null);
+    });
+    // Si se llegó con un ancla (#documentos), se vuelve a ella ya con el contenido puesto.
+    if (location.hash.length > 1){ const d = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (d && d.classList.contains("sec")) d.scrollIntoView(); }
+  }
+
+  if (BASE) desdeServidor().then(pintar, () => pintar(desdeDatos()));
+  else pintar(desdeDatos());
 })();
 
 // Carrusel de inicio: avanza solo cada 6.5 s, se detiene al pasar el cursor
