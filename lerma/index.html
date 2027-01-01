@@ -45,6 +45,8 @@ nav a:hover,nav a:focus-visible{background:var(--mor-claro);color:var(--mor)}
 .diap-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-decoration:none;padding:24px 24px 56px;
   background:radial-gradient(55% 70% at 12% 20%,#fbe3f6 0,transparent 70%),radial-gradient(50% 60% at 92% 85%,#f3dcf8 0,transparent 70%),#fffdfe}
 .diap-logo img{width:min(680px,88%);height:auto;display:block}
+.diap-paro{background:radial-gradient(55% 70% at 10% 15%,#e6ecf6 0,transparent 70%),radial-gradient(50% 60% at 90% 85%,#efe6f5 0,transparent 70%),#fdfdfe}
+.diap-paro img{width:min(760px,88%)}
 .cta{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--f);color:#fff;background:#b0189e;border-radius:999px;padding:10px 20px;box-shadow:0 10px 24px -12px rgba(176,24,158,.7)}
 .diap-logo:hover .cta,.diap-logo:focus-visible .cta{background:#8b0f7c}
 .diap-logo:focus-visible{outline:3px solid #b0189e;outline-offset:-6px}
@@ -131,11 +133,14 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <main id="inicio">
   <section class="carrusel" id="carrusel" aria-roledescription="carrusel" aria-label="Inicio">
     <div class="pista" id="pista" aria-live="off">
-    <a class="diap diap-logo" href="https://www.ler.uam.mx/UAML/tableroinformativo/" target="_blank" rel="noopener" role="group" aria-roledescription="diapositiva" aria-label="1 de 2: Lerma en diálogo, tablero informativo de la Unidad Lerma">
+    <a class="diap diap-logo" href="https://www.ler.uam.mx/UAML/tableroinformativo/" target="_blank" rel="noopener" role="group" aria-roledescription="diapositiva" aria-label="1 de 3: Lerma en diálogo, tablero informativo de la Unidad Lerma">
       <img src="lerma-en-dialogo.png" width="1017" height="456" alt="Lerma en diálogo. Comunidad universitaria en reflexión, deliberación y acuerdos">
       <span class="cta">Ir al tablero informativo <span aria-hidden="true">→</span></span>
     </a>
-    <div class="diap hero" role="group" aria-roledescription="diapositiva" aria-label="2 de 2: Lerma">
+    <div class="diap diap-logo diap-paro" role="group" aria-roledescription="diapositiva" aria-label="2 de 3: En el marco del Paro Estudiantil UAM 2026-2027">
+      <img src="logo-paro.png" width="834" height="372" alt="En el marco del Paro Estudiantil UAM 2026-2027, con los logotipos de las unidades Azcapotzalco, Cuajimalpa, Iztapalapa, Lerma y Xochimilco">
+    </div>
+    <div class="diap hero" role="group" aria-roledescription="diapositiva" aria-label="3 de 3: Lerma">
     <img src="hero.jpg" width="1024" height="682" alt="Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente">
     <div class="w">
       <span class="kick"><i></i>Paro estudiantil UAM 2026-2027</span>
