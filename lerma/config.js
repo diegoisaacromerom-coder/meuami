@@ -5,5 +5,5 @@
 // panel dice que falta configurar el servidor.
 // Aquí nunca van contraseñas, SECRETO ni CLAVE_INSTALACION: este archivo es público.
 window.LERMA_CONFIG = {
-  SERVIDOR: "",
+  SERVIDOR: "https://lerma-meuami.diego-isaac-romero-m.workers.dev",
 };
