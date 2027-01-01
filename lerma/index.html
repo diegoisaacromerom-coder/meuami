@@ -38,8 +38,27 @@ a{color:var(--mor)}
 nav{display:flex;gap:6px;flex-wrap:wrap}
 nav a{font-size:14px;font-weight:600;text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:999px}
 nav a:hover,nav a:focus-visible{background:var(--mor-claro);color:var(--mor)}
+/* carrusel de inicio */
+.carrusel{position:relative;overflow:hidden;height:460px;background:var(--mor-hondo)}
+.pista{display:flex;height:100%;transition:transform .8s cubic-bezier(.65,.05,.25,1)}
+.diap{flex:0 0 100%;height:100%;position:relative}
+.diap-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-decoration:none;padding:24px 24px 56px;
+  background:radial-gradient(55% 70% at 12% 20%,#fbe3f6 0,transparent 70%),radial-gradient(50% 60% at 92% 85%,#f3dcf8 0,transparent 70%),#fffdfe}
+.diap-logo img{width:min(680px,88%);height:auto;display:block}
+.cta{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--f);color:#fff;background:#b0189e;border-radius:999px;padding:10px 20px;box-shadow:0 10px 24px -12px rgba(176,24,158,.7)}
+.diap-logo:hover .cta,.diap-logo:focus-visible .cta{background:#8b0f7c}
+.diap-logo:focus-visible{outline:3px solid #b0189e;outline-offset:-6px}
+.ctrl{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;
+  background:rgba(255,255,255,.88);color:var(--mor-hondo);font:700 20px var(--f);box-shadow:0 4px 14px rgba(0,0,0,.18);display:grid;place-items:center}
+.ctrl:hover{background:#fff}.ctrl.ant{left:16px}.ctrl.sig{right:16px}
+.puntos{position:absolute;left:0;right:0;bottom:18px;z-index:3;display:flex;justify-content:center;gap:10px}
+.puntos button{width:11px;height:11px;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(120,60,130,.35);transition:width .3s,background .3s}
+.puntos button[aria-current="true"]{width:30px;background:#b0189e}
+.carrusel.oscuro .puntos button{background:rgba(255,255,255,.5)}
+.carrusel.oscuro .puntos button[aria-current="true"]{background:#fff}
+@media(prefers-reduced-motion:reduce){.pista{transition:none}}
 /* portada */
-.hero{position:relative;min-height:440px;display:flex;align-items:flex-end;color:#fff;overflow:hidden}
+.hero{position:relative;height:100%;display:flex;align-items:flex-end;color:#fff;overflow:hidden}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
 .hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(62,18,72,.15) 0%,rgba(62,18,72,.55) 45%,rgba(40,10,48,.92) 100%)}
 .hero .w{position:relative;z-index:1;padding-bottom:44px;padding-top:80px;width:100%}
@@ -82,7 +101,9 @@ section.sec{padding-top:64px;padding-bottom:24px}
 footer{margin-top:64px;padding:32px 0 40px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--muted)}
 footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 @media(max-width:720px){
-  .hero{min-height:380px}.hero p{font-size:16px}
+  .carrusel{height:420px}.hero p{font-size:16px}
+  .ctrl{display:none}
+  .diap-logo img{width:94%}
   .top .w{gap:10px}
   nav{flex-wrap:nowrap;gap:2px}
   nav a{padding:6px 8px;font-size:12.5px;white-space:nowrap}
@@ -108,14 +129,25 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 </header>
 
 <main id="inicio">
-  <div class="hero">
+  <section class="carrusel" id="carrusel" aria-roledescription="carrusel" aria-label="Inicio">
+    <div class="pista" id="pista" aria-live="off">
+    <a class="diap diap-logo" href="https://www.ler.uam.mx/UAML/tableroinformativo/" target="_blank" rel="noopener" role="group" aria-roledescription="diapositiva" aria-label="1 de 2: Lerma en diálogo, tablero informativo de la Unidad Lerma">
+      <img src="lerma-en-dialogo.png" width="1017" height="456" alt="Lerma en diálogo. Comunidad universitaria en reflexión, deliberación y acuerdos">
+      <span class="cta">Ir al tablero informativo <span aria-hidden="true">→</span></span>
+    </a>
+    <div class="diap hero" role="group" aria-roledescription="diapositiva" aria-label="2 de 2: Lerma">
     <img src="hero.jpg" width="1024" height="682" alt="Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente">
     <div class="w">
       <span class="kick"><i></i>Paro estudiantil UAM 2026-2027</span>
       <h1 id="nombre-hero">Lerma</h1>
       <p>Comunicados, documentos y minutas, publicados completos y en un solo lugar.</p>
     </div>
-  </div>
+    </div>
+    </div>
+    <button class="ctrl ant" type="button" aria-label="Diapositiva anterior" aria-controls="pista">‹</button>
+    <button class="ctrl sig" type="button" aria-label="Diapositiva siguiente" aria-controls="pista">›</button>
+    <div class="puntos" role="group" aria-label="Elegir diapositiva"></div>
+  </section>
   <div class="franja" aria-hidden="true"><span style="background:var(--azc)"></span><span style="background:var(--cua)"></span><span style="background:var(--izt)"></span><span style="background:var(--ler)"></span><span style="background:var(--xoc)"></span></div>
 
   <section class="sec w" id="comunicados" aria-labelledby="t-coms">
@@ -198,6 +230,40 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       </article>`;
     }).join("") : vacio("Todavía no hay documentos publicados", "Las minutas, oficios y acuerdos se subirán aquí completos.");
   });
+})();
+
+// Carrusel de inicio: avanza solo cada 6.5 s, se detiene al pasar el cursor
+// o al enfocarlo, y no se mueve solo si el sistema pide menos movimiento.
+(function(){
+  const c = document.getElementById("carrusel"); if (!c) return;
+  const pista = c.querySelector(".pista");
+  const diaps = [...pista.children];
+  const puntos = c.querySelector(".puntos");
+  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let i = 0, t = null, pausa = false;
+  puntos.innerHTML = diaps.map((d,k) => `<button type="button" aria-label="Ir a la diapositiva ${k+1}"></button>`).join("");
+  const bs = [...puntos.children];
+  function ir(n){
+    i = (n + diaps.length) % diaps.length;
+    pista.style.transform = `translateX(${-100 * i}%)`;
+    diaps.forEach((d,k) => { const on = k === i; d.setAttribute("aria-hidden", !on); d.inert = !on; });
+    bs.forEach((b,k) => b.setAttribute("aria-current", k === i));
+    c.classList.toggle("oscuro", diaps[i].classList.contains("hero"));
+  }
+  function auto(){ clearInterval(t); if (!quieto && !pausa && !document.hidden) t = setInterval(() => ir(i + 1), 6500); }
+  c.querySelector(".ant").addEventListener("click", () => { ir(i - 1); auto(); });
+  c.querySelector(".sig").addEventListener("click", () => { ir(i + 1); auto(); });
+  bs.forEach((b,k) => b.addEventListener("click", () => { ir(k); auto(); }));
+  c.addEventListener("mouseenter", () => { pausa = true; auto(); });
+  c.addEventListener("mouseleave", () => { pausa = false; auto(); });
+  c.addEventListener("focusin", () => { pausa = true; auto(); });
+  c.addEventListener("focusout", () => { pausa = false; auto(); });
+  c.addEventListener("keydown", e => { if (e.key === "ArrowLeft"){ ir(i - 1); } else if (e.key === "ArrowRight"){ ir(i + 1); } });
+  document.addEventListener("visibilitychange", auto);
+  let x0 = null;
+  c.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
+  c.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40){ ir(i + (dx < 0 ? 1 : -1)); auto(); } x0 = null; });
+  ir(0); auto();
 })();
 </script>
 </body>
