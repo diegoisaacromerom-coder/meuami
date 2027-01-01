@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Movimiento Estudiantil UAM Lerma · Comunicados y documentos</title>
+<meta name="description" content="Comunicados, documentos y minutas del Movimiento Estudiantil de la UAM Lerma durante el paro estudiantil 2026-2027.">
+<link rel="canonical" href="https://meuami.org/lerma/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Movimiento Estudiantil UAM Lerma">
+<meta property="og:description" content="Comunicados, documentos y minutas del paro estudiantil 2026-2027.">
+<meta property="og:url" content="https://meuami.org/lerma/">
+<meta property="og:image" content="https://meuami.org/lerma/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#3e1248">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Colores provisionales de Lerma: se ajustan aquí cuando llegue su identidad gráfica. */
+:root{
+  --mor:#7b2c8f; --mor-hondo:#3e1248; --mor-claro:#f2e8f6; --acento:#a24bb8;
+  --paper:#f7f5f9; --card:#fff; --ink:#1f1724; --muted:#615868; --rule:#e2dbe7;
+  --azc:#d4152b; --cua:#f0821e; --izt:#5da92e; --ler:#9b3bb5; --xoc:#1e73c8;
+  --sombra:0 1px 2px rgba(40,10,50,.05),0 12px 28px -16px rgba(40,10,50,.28);
+  --f:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:var(--f);color:var(--ink);background:var(--paper);line-height:1.6}
+a{color:var(--mor)}
+.w{max-width:1080px;margin:0 auto;padding:0 22px}
+/* barra superior */
+.top{position:sticky;top:0;z-index:5;background:rgba(247,245,249,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
+.top .w{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:64px}
+.marca{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--mor-hondo);font-weight:800;font-size:15px;line-height:1.15}
+.marca img{height:40px;width:auto;display:block}
+.marca .ph{width:40px;height:40px;border-radius:10px;background:var(--mor);color:#fff;display:grid;place-items:center;font-size:15px}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{font-size:14px;font-weight:600;text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:999px}
+nav a:hover,nav a:focus-visible{background:var(--mor-claro);color:var(--mor)}
+/* portada */
+.hero{position:relative;min-height:440px;display:flex;align-items:flex-end;color:#fff;overflow:hidden}
+.hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(62,18,72,.15) 0%,rgba(62,18,72,.55) 45%,rgba(40,10,48,.92) 100%)}
+.hero .w{position:relative;z-index:1;padding-bottom:44px;padding-top:80px;width:100%}
+.kick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px}
+.kick i{width:8px;height:8px;border-radius:50%;background:#e7b6f2}
+h1{font-size:clamp(34px,5.4vw,58px);line-height:1.05;font-weight:800;letter-spacing:-.5px;margin:16px 0 12px;max-width:16ch}
+.hero p{font-size:18px;max-width:58ch;margin:0;color:#f1e9f4}
+.franja{display:flex;height:6px}.franja span{flex:1}
+/* secciones */
+section.sec{padding-top:64px;padding-bottom:24px}
+.sec h2{font-size:clamp(26px,3.2vw,34px);line-height:1.15;color:var(--mor-hondo);margin:0 0 8px;font-weight:800}
+.lede{color:var(--muted);max-width:70ch;margin:0 0 22px}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+.filtros button{font:600 14px var(--f);border:1px solid var(--rule);background:var(--card);color:var(--muted);border-radius:999px;padding:7px 15px;cursor:pointer}
+.filtros button[aria-pressed="true"]{background:var(--mor);border-color:var(--mor);color:#fff}
+/* comunicados */
+.coms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.com{background:var(--card);border-radius:16px;box-shadow:var(--sombra);border-top:4px solid var(--mor);padding:20px 22px 18px;display:flex;flex-direction:column;gap:6px}
+.com .meta{font-size:13px;font-weight:700;color:var(--acento);text-transform:uppercase;letter-spacing:.05em}
+.com h3{margin:0;font-size:18px;line-height:1.3;color:var(--ink)}
+.com .de{font-size:14px;color:var(--muted)}
+.com details{margin-top:6px}
+.com summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mor);list-style:none}
+.com summary::-webkit-details-marker{display:none}
+.com summary::after{content:" ↓"}
+.com details[open] summary::after{content:" ↑"}
+.com .txt{font-size:15px;white-space:pre-line;margin:10px 0 0}
+.btn{display:inline-flex;align-items:center;gap:8px;font:700 14px var(--f);text-decoration:none;color:#fff;background:var(--mor);border-radius:10px;padding:9px 14px;align-self:flex-start;margin-top:8px}
+.btn:hover{background:var(--mor-hondo)}
+/* documentos */
+.docs{display:flex;flex-direction:column;gap:12px}
+.doc{background:var(--card);border-radius:14px;box-shadow:var(--sombra);padding:16px 20px;display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:18px;align-items:center}
+.doc .f{font-size:14px;font-weight:700;color:var(--mor-hondo)}
+.doc .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--acento);display:block}
+.doc h3{margin:2px 0 2px;font-size:17px;line-height:1.3}
+.doc p{margin:0;font-size:14px;color:var(--muted)}
+.doc .btn{margin:0}
+.vacio{background:var(--card);border:2px dashed var(--rule);border-radius:16px;padding:28px;text-align:center;color:var(--muted)}
+.vacio b{display:block;color:var(--mor-hondo);font-size:17px;margin-bottom:4px}
+footer{margin-top:64px;padding:32px 0 40px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--muted)}
+footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+@media(max-width:720px){
+  .hero{min-height:380px}.hero p{font-size:16px}
+  .top .w{gap:10px}
+  nav{flex-wrap:nowrap;gap:2px}
+  nav a{padding:6px 8px;font-size:12.5px;white-space:nowrap}
+  .marca span{display:none}
+  .doc{grid-template-columns:1fr;gap:8px}
+}
+@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="w">
+    <a class="marca" href="#inicio" aria-label="Inicio">
+      <!-- Cuando llegue el logo: <img src="logo.png" alt="Movimiento Estudiantil UAM Lerma"> -->
+      <div class="ph" aria-hidden="true">ME</div>
+      <span id="nombre-marca">Movimiento Estudiantil<br>UAM Lerma</span>
+    </a>
+    <nav aria-label="Secciones">
+      <a href="#comunicados">Comunicados</a>
+      <a href="#documentos">Documentos y minutas</a>
+    </nav>
+  </div>
+</header>
+
+<main id="inicio">
+  <div class="hero">
+    <img src="hero.jpg" width="1024" height="682" alt="Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente">
+    <div class="w">
+      <span class="kick"><i></i>Paro estudiantil UAM 2026-2027</span>
+      <h1 id="nombre-hero">Movimiento Estudiantil UAM Lerma</h1>
+      <p>Comunicados, documentos y minutas del movimiento, publicados completos y en un solo lugar.</p>
+    </div>
+  </div>
+  <div class="franja" aria-hidden="true"><span style="background:var(--azc)"></span><span style="background:var(--cua)"></span><span style="background:var(--izt)"></span><span style="background:var(--ler)"></span><span style="background:var(--xoc)"></span></div>
+
+  <section class="sec w" id="comunicados" aria-labelledby="t-coms">
+    <h2 id="t-coms">Comunicados</h2>
+    <p class="lede">Comunicados de asamblea y pronunciamientos del movimiento, y comunicados institucionales que tocan a la Unidad Lerma. Del más reciente al más antiguo.</p>
+    <div class="filtros" id="f-coms" role="group" aria-label="Filtrar comunicados por tipo"></div>
+    <div class="coms" id="coms"></div>
+  </section>
+
+  <section class="sec w" id="documentos" aria-labelledby="t-docs">
+    <h2 id="t-docs">Documentos y minutas</h2>
+    <p class="lede">Minutas de las mesas, oficios, acuerdos y demás documentos del movimiento. Se publican completos y sin modificar.</p>
+    <div class="filtros" id="f-docs" role="group" aria-label="Filtrar documentos por tipo"></div>
+    <div class="docs" id="docs"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="w">
+    <span id="pie">Movimiento Estudiantil UAM Lerma</span>
+    <span>Alojado en <a href="/">meuami.org</a></span>
+  </div>
+</footer>
+
+<script src="datos.js"></script>
+<script>
+(function(){
+  const D = window.LERMA || {comunicados:[], documentos:[]};
+  const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+  const fecha = iso => { const p = String(iso||"").split("-"); return p.length === 3 ? `${+p[2]} ${MES[+p[1]-1]} ${p[0]}` : esc(iso); };
+  // Solo se enlazan archivos del propio sitio o direcciones https.
+  const enlace = u => /^(docs\/[\w.\-\/]+|https:\/\/[^\s"'<>]+)$/.test(String(u||"")) ? u : "";
+  const orden = l => l.slice().sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)));
+
+  if (D.nombre){
+    document.getElementById("nombre-hero").textContent = D.nombre;
+    document.getElementById("pie").textContent = D.nombre + (D.revisado ? " · información revisada el " + fecha(D.revisado) : "");
+  }
+
+  function filtros(id, lista, pinta){
+    const tipos = [...new Set(lista.map(x => x.tipo).filter(Boolean))];
+    const caja = document.getElementById(id);
+    if (tipos.length < 2){ caja.hidden = true; pinta(null); return; }
+    caja.innerHTML = ["Todos", ...tipos].map((t,i) => `<button type="button" aria-pressed="${i===0}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
+    caja.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      caja.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b));
+      pinta(b.dataset.t === "Todos" ? null : b.dataset.t);
+    });
+    pinta(null);
+  }
+
+  const vacio = (t, s) => `<div class="vacio"><b>${t}</b>${s}</div>`;
+
+  const coms = orden(D.comunicados || []);
+  filtros("f-coms", coms, tipo => {
+    const l = coms.filter(x => !tipo || x.tipo === tipo);
+    document.getElementById("coms").innerHTML = l.length ? l.map(x => {
+      const a = enlace(x.archivo);
+      return `<article class="com">
+        <div class="meta">${fecha(x.fecha)} · ${esc(x.tipo)}</div>
+        <h3>${esc(x.titulo)}</h3>
+        ${x.de ? `<div class="de">${esc(x.de)}</div>` : ""}
+        ${x.texto ? `<details><summary>Leer el comunicado</summary><p class="txt">${esc(x.texto)}</p></details>` : ""}
+        ${a ? `<a class="btn" href="${esc(a)}" target="_blank" rel="noopener">Ver el original</a>` : ""}
+      </article>`;
+    }).join("") : vacio("Todavía no hay comunicados publicados", "Aparecerán aquí en cuanto la asamblea los haga públicos.");
+  });
+
+  const docs = orden(D.documentos || []);
+  filtros("f-docs", docs, tipo => {
+    const l = docs.filter(x => !tipo || x.tipo === tipo);
+    document.getElementById("docs").innerHTML = l.length ? l.map(x => {
+      const a = enlace(x.archivo);
+      return `<article class="doc">
+        <div class="f">${fecha(x.fecha)}</div>
+        <div><span class="t">${esc(x.tipo)}</span><h3>${esc(x.titulo)}</h3>${x.resumen ? `<p>${esc(x.resumen)}</p>` : ""}</div>
+        ${a ? `<a class="btn" href="${esc(a)}" target="_blank" rel="noopener">Descargar PDF</a>` : "<span></span>"}
+      </article>`;
+    }).join("") : vacio("Todavía no hay documentos publicados", "Las minutas, oficios y acuerdos se subirán aquí completos.");
+  });
+})();
+</script>
+</body>
+</html>
