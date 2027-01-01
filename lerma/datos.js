@@ -20,7 +20,7 @@
 */
 
 window.LERMA = {
-  nombre: "Movimiento Estudiantil UAM Lerma",
+  nombre: "Lerma",
   revisado: "2027-01-01",
 
   comunicados: [
