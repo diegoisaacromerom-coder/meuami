@@ -1,17 +1,20 @@
-// Panel de Lerma: cuentas, secciones, permisos por sección y archivos.
-// Todas las reglas las aplica el servidor; esta página solo muestra lo que él permite.
+// Panel de Lerma: cuentas, secciones, permisos por sección, archivos, agenda,
+// aviso y carrusel de la portada. Las reglas las aplica el servidor; esta
+// página solo muestra lo que él permite.
 (function () {
   "use strict";
   const C = window.LERMA_CONFIG || {};
   const BASE = String(C.SERVIDOR || "").replace(/\/+$/, "");
-  const CLAVE_FICHA = "lerma_ficha";
-  const VUELTAS = 310000;
-  const MIN_CLAVE = 12;
+  const CLAVE_FICHA = "lerma_ficha", CLAVE_VISTA = "lerma_vista";
+  const VUELTAS = 310000, MIN_CLAVE = 12;
   const PERM = [["ver", "Ver"], ["subir", "Subir y publicar"], ["editar", "Editar ajenas"], ["borrar", "Borrar ajenas"]];
+  const FORMATOS = { tarjetas: ["Tarjetas", "Comunicados y pronunciamientos, con el texto a la vista."], lista: ["Lista", "Documentos, minutas y oficios, uno por renglón."], agenda: ["Agenda", "Asambleas y actividades con fecha, hora y lugar."] };
+  const COLORES = { magenta: "#b0189e", azul: "#1a6fc9", morado: "#6b2fa0", verde: "#3d8b2f", naranja: "#d9661a", rojo: "#c8102e" };
+  const ACEPTA = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.docx,.xlsx,.pptx,.doc,.xls,.odt,.txt,.csv,.zip,.mp3,.m4a,.mp4";
 
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => [...(r || document).querySelectorAll(s)];
-  const app = $("#app");
+  const app = $("#app"), dlg = $("#dlg");
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
   const fechaBonita = (iso) => { const p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? `${+p[2]} ${MES[+p[1] - 1]} ${p[0]}` : esc(iso); };
@@ -20,6 +23,9 @@
   const hoy = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
   const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
   const salNueva = () => hex(crypto.getRandomValues(new Uint8Array(16)));
+  const norm = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const guardarS = (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { /* sin almacenamiento */ } };
+  const leerS = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 
   async function derivar(clave, sal, vueltas) {
     const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(clave), "PBKDF2", false, ["deriveBits"]);
@@ -27,13 +33,10 @@
     return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", salt: s, iterations: vueltas || VUELTAS, hash: "SHA-256" }, base, 256));
   }
 
-  /* ---------- Sesión (solo en esta pestaña: se borra al cerrar el navegador) ---------- */
+  /* ---------- Sesión (solo en esta pestaña) ---------- */
   let ficha = null;
-  try { const g = JSON.parse(sessionStorage.getItem(CLAVE_FICHA) || "null"); if (g && new Date(g.expira) > new Date()) ficha = g.ficha; } catch (e) { /* sin almacenamiento */ }
-  function fijarFicha(f, expira) {
-    ficha = f;
-    try { f ? sessionStorage.setItem(CLAVE_FICHA, JSON.stringify({ ficha: f, expira })) : sessionStorage.removeItem(CLAVE_FICHA); } catch (e) { /* sin almacenamiento */ }
-  }
+  try { const g = JSON.parse(leerS(CLAVE_FICHA) || "null"); if (g && new Date(g.expira) > new Date()) ficha = g.ficha; } catch (e) { /* nada */ }
+  const fijarFicha = (f, expira) => { ficha = f; guardarS(CLAVE_FICHA, f ? JSON.stringify({ ficha: f, expira }) : null); };
 
   async function api(ruta, op) {
     op = op || {};
@@ -43,37 +46,63 @@
     if (op.archivo) { body = op.archivo; h["Content-Type"] = op.archivo.type || "application/octet-stream"; }
     else if (op.cuerpo !== undefined) { body = JSON.stringify(op.cuerpo); h["Content-Type"] = "application/json"; }
     let r;
-    try { r = await fetch(BASE + ruta, { method: body !== undefined ? "POST" : "GET", headers: h, body }); }
+    try { r = await fetch(BASE + ruta, { method: body !== undefined ? "POST" : "GET", headers: h, body, cache: "no-store" }); }
     catch (e) { throw new Error("No hay conexión con el servidor. Revisa tu internet e intenta de nuevo."); }
     let j = null; try { j = await r.json(); } catch (e) { /* vacío */ }
-    if (r.status === 401 && ficha && !/ingreso|clave|codigo/.test(ruta)) { fijarFicha(null); setTimeout(pantallaIngreso, 0); }
+    if (r.status === 401 && ficha && !/ingreso|clave|codigo/.test(ruta)) { fijarFicha(null); if (dlg.open) dlg.close(); setTimeout(pantallaIngreso, 0); }
     if (!r.ok) { const e = new Error((j && j.error) || "El servidor respondió con un error (" + r.status + ")."); e.status = r.status; throw e; }
     return j;
   }
 
-  function aviso(msg, mal) {
-    const d = document.createElement("div");
-    d.className = "aviso" + (mal ? " mal" : "");
-    d.textContent = msg;
-    $("#avisos").appendChild(d);
-    setTimeout(() => d.remove(), mal ? 7000 : 3500);
+  // Subida con progreso (fetch no informa el avance de lo que se envía).
+  function subir(ruta, archivo, alAvanzar) {
+    return new Promise((ok, mal) => {
+      const x = new XMLHttpRequest();
+      x.open("POST", BASE + ruta);
+      if (ficha) x.setRequestHeader("X-Sesion", ficha);
+      x.setRequestHeader("Content-Type", archivo.type || "application/octet-stream");
+      x.upload.onprogress = (e) => { if (e.lengthComputable && alAvanzar) alAvanzar(e.loaded / e.total); };
+      x.onload = () => { let j = null; try { j = JSON.parse(x.responseText); } catch (e) { /* nada */ }
+        if (x.status >= 200 && x.status < 300) ok(j); else mal(new Error((j && j.error) || "No se pudo subir (" + x.status + ").")); };
+      x.onerror = () => mal(new Error("Se cortó la conexión al subir " + archivo.name + "."));
+      x.send(archivo);
+    });
   }
 
-  // Corre una acción de formulario: desactiva el botón y muestra el error dentro del formulario.
+  function aviso(msg, mal) {
+    const d = document.createElement("div");
+    d.className = "aviso" + (mal ? " mal" : ""); d.textContent = msg;
+    $("#avisos").appendChild(d);
+    setTimeout(() => d.remove(), mal ? 7000 : 3200);
+  }
+
   async function enviar(form, fn) {
-    const b = $("button[type=submit]", form) || $("button", form);
+    const b = $("button[type=submit]", form);
     const caja = $(".error", form); if (caja) caja.remove();
     if (b) b.disabled = true;
     try { await fn(); }
     catch (e) {
       const d = document.createElement("div"); d.className = "error"; d.setAttribute("role", "alert"); d.textContent = e.message;
-      form.appendChild(d);
+      const pie = $(".pie-dlg", form);
+      if (pie) pie.before(d); else form.appendChild(d);
+      d.scrollIntoView({ block: "nearest" });
     } finally { if (b && b.isConnected) b.disabled = false; }
   }
 
-  const campoClaves = (ayuda) => `
+  function abrirDialogo(html, alListo) {
+    dlg.innerHTML = html;
+    if (!dlg.open) dlg.showModal();
+    $$("[data-cerrar]", dlg).forEach((b) => (b.onclick = () => dlg.close()));
+    const primero = $("input:not([type=hidden]):not([type=radio]):not([type=checkbox]):not([type=file]),textarea,select", dlg);
+    if (primero) primero.focus();
+    if (alListo) alListo($("form", dlg));
+  }
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  const cabDlg = (t) => `<div class="cab-dlg"><h2 id="dlg-t">${t}</h2><button type="button" class="btn fantasma" data-cerrar aria-label="Cerrar">✕</button></div>`;
+
+  const campoClaves = () => `
     <label for="c1">Contraseña</label><input id="c1" type="password" autocomplete="new-password" required minlength="${MIN_CLAVE}">
-    <p class="ayuda">${ayuda || `Al menos ${MIN_CLAVE} caracteres. Una frase de varias palabras es más segura y fácil de recordar.`}</p>
+    <p class="ayuda">Al menos ${MIN_CLAVE} caracteres. Una frase de varias palabras es más segura y fácil de recordar.</p>
     <label for="c2">Repite la contraseña</label><input id="c2" type="password" autocomplete="new-password" required minlength="${MIN_CLAVE}">`;
   function leerClaves(form) {
     const a = $("#c1", form).value, b = $("#c2", form).value;
@@ -82,34 +111,37 @@
     return a;
   }
 
+  let yo = null, secciones = [], vista = null;
+  try { vista = JSON.parse(leerS(CLAVE_VISTA) || "null"); } catch (e) { vista = null; }
+
   function barraSesion() {
     const s = $("#sesion");
     if (!yo) { s.innerHTML = ""; return; }
-    s.innerHTML = `<span class="alias">${esc(yo.alias)}${yo.admin ? ' · <span class="et mor">administración</span>' : ""}</span><button class="sec chico" type="button" id="b-salir">Salir</button>`;
-    $("#b-salir").onclick = async () => { try { await api("/api/salir", { cuerpo: {} }); } catch (e) { /* igual se sale */ } fijarFicha(null); yo = null; barraSesion(); pantallaIngreso(); };
+    const ini = (yo.alias || "?").trim().slice(0, 1).toUpperCase();
+    s.innerHTML = `<span class="quien"><span class="ini" aria-hidden="true">${esc(ini)}</span><span>${esc(yo.alias)}</span></span><button class="btn sec chico" type="button" id="b-salir">Salir</button>`;
+    $("#b-salir").onclick = async () => { try { await api("/api/salir", { cuerpo: {} }); } catch (e) { /* igual se sale */ } fijarFicha(null); yo = null; guardarS(CLAVE_VISTA, null); vista = null; pantallaIngreso(); };
   }
 
   /* ---------- Sin servidor, ingreso, instalación e invitaciones ---------- */
 
   function sinServidor() {
-    app.innerHTML = `<div class="caja angosta"><h1>Panel en configuración</h1>
-      <p>Todavía no está conectado el servidor del micrositio. Cuando esté desplegado, pon su dirección en <code>lerma/config.js</code> (campo <code>SERVIDOR</code>).</p>
-      <p class="ayuda">Los pasos están en <code>servidor-lerma/GUIA.md</code> del repositorio.</p></div>`;
+    app.innerHTML = `<div class="caja acento angosta"><h1>Panel en configuración</h1>
+      <p>Todavía no está conectado el servidor del micrositio. Cuando esté desplegado, pon su dirección en <code>lerma/config.js</code>.</p></div>`;
   }
 
   function pantallaIngreso() {
     yo = null; barraSesion();
-    app.innerHTML = `<form class="caja angosta" id="f-ing" autocomplete="on">
-      <h1>Entrar</h1>
-      <p class="lede">Solo para quienes tienen cuenta. Las cuentas se crean con un enlace de invitación de la administración.</p>
+    app.innerHTML = `<form class="caja acento angosta" id="f-ing" autocomplete="on">
+      <img class="logo-entrada" src="../marca.png" alt="">
+      <h1 style="justify-content:center">Entrar al panel</h1>
+      <p class="lede" style="text-align:center">Solo para quienes tienen cuenta. Las cuentas se crean con un enlace de invitación.</p>
       <label for="u">Usuario</label><input id="u" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required>
       <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
       <div id="cod" hidden><label for="k">Código de la app de autenticación</label><input id="k" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></div>
-      <div class="acciones"><button type="submit">Entrar</button></div>
-      <p class="ayuda">¿Olvidaste tu contraseña? Pide a la administración un enlace para poner una nueva.</p>
+      <div class="acciones"><button type="submit" class="btn" style="width:100%">Entrar</button></div>
+      <p class="ayuda" style="text-align:center">¿Olvidaste tu contraseña? Pide a la administración un enlace para poner una nueva.</p>
     </form>`;
-    const f = $("#f-ing");
-    $("#u", f).focus();
+    const f = $("#f-ing"); $("#u", f).focus();
     f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
       const usuario = $("#u", f).value.trim().toLowerCase();
       const s = await api("/api/sal", { cuerpo: { usuario } });
@@ -121,11 +153,11 @@
   }
 
   function pantallaInstalar() {
-    app.innerHTML = `<form class="caja angosta" id="f-ins">
+    app.innerHTML = `<form class="caja acento angosta" id="f-ins">
       <h1>Instalar el panel</h1>
-      <p class="lede">Solo se hace una vez: crea la primera cuenta de administración. Usa la clave de instalación que pusiste al desplegar el servidor.</p>
+      <p class="lede">Solo se hace una vez: crea la primera cuenta de administración con la clave de instalación del servidor.</p>
       <label for="ci">Clave de instalación</label><input id="ci" type="password" autocomplete="off" required>
-      <div class="acciones"><button type="submit">Continuar</button></div></form>`;
+      <div class="acciones"><button type="submit" class="btn">Continuar</button></div></form>`;
     const f = $("#f-ins");
     f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
       const r = await api("/api/instalar", { cuerpo: { clave: $("#ci", f).value } });
@@ -137,22 +169,21 @@
   async function pantallaInvitacion(t) {
     let inv;
     try { inv = await api("/api/invitacion?t=" + encodeURIComponent(t)); }
-    catch (e) { app.innerHTML = `<div class="caja angosta"><h1>Enlace no válido</h1><p>${esc(e.message)}</p><div class="acciones"><button type="button" id="b-ir">Ir a entrar</button></div></div>`; $("#b-ir").onclick = () => { history.replaceState(null, "", location.pathname); pantallaIngreso(); }; return; }
+    catch (e) { app.innerHTML = `<div class="caja acento angosta"><h1>Enlace no válido</h1><p>${esc(e.message)}</p><div class="acciones"><button type="button" class="btn" id="b-ir">Ir a entrar</button></div></div>`; $("#b-ir").onclick = () => { history.replaceState(null, "", location.pathname); pantallaIngreso(); }; return; }
     const alta = inv.tipo === "alta";
-    app.innerHTML = `<form class="caja angosta" id="f-inv">
+    app.innerHTML = `<form class="caja acento angosta" id="f-inv">
       <h1>${alta ? "Crear tu cuenta" : "Poner una contraseña nueva"}</h1>
       ${alta ? `<p class="lede">${inv.admin ? "Esta cuenta tendrá <b>administración</b>: podrá crear secciones, invitar y dar permisos." : "La administración ya te dio permisos en algunas secciones."} El enlace solo sirve una vez.</p>
         <label for="iu">Usuario</label><input id="iu" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required pattern="[a-z0-9._\\-]{3,40}">
-        <p class="ayuda">De 3 a 40 minúsculas, números, punto o guion. No uses tu nombre ni tu matrícula: por ejemplo <i>prensa.lerma</i>.</p>
+        <p class="ayuda">De 3 a 40 minúsculas, números, punto o guion. Sin tu nombre ni tu matrícula: por ejemplo <i>prensa.lerma</i>.</p>
         <label for="ia">Alias</label><input id="ia" type="text" maxlength="40" required>
-        <p class="ayuda">Cómo te verá el resto de las cuentas en el panel (por ejemplo, la comisión). No se muestra en la página pública.</p>`
+        <p class="ayuda">Cómo te ven las demás cuentas en el panel (por ejemplo, tu comisión). No sale en la página pública.</p>`
       : `<p class="lede">Cuenta <b>${esc(inv.usuario)}</b>. Al guardar se cierran sus otras sesiones y se quita la app de códigos, si la tenía.</p>`}
       ${campoClaves()}
-      <div class="acciones"><button type="submit">${alta ? "Crear cuenta" : "Guardar contraseña"}</button></div></form>`;
+      <div class="acciones"><button type="submit" class="btn">${alta ? "Crear cuenta" : "Guardar contraseña"}</button></div></form>`;
     const f = $("#f-inv");
     f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
-      const clave = leerClaves(f);
-      const sal = salNueva();
+      const clave = leerClaves(f), sal = salNueva();
       const c = { t, sal, derivada: await derivar(clave, sal) };
       if (alta) { c.usuario = $("#iu", f).value.trim().toLowerCase(); c.alias = $("#ia", f).value.trim(); }
       const r = await api("/api/invitacion/aceptar", { cuerpo: c });
@@ -165,34 +196,39 @@
 
   /* ---------- Con sesión ---------- */
 
-  let yo = null, secciones = [], vista = null;
-
   async function cargar(destino) {
-    app.innerHTML = '<p class="cargando">Cargando…</p>';
+    if (!yo) app.innerHTML = '<p class="cargando">Cargando…</p>';
     try {
-      [yo, secciones] = await Promise.all([api("/api/yo"), api("/api/secciones")]);
-    } catch (e) { if (e.status !== 401) app.innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
+      try { const r = await api("/api/inicio"); yo = r.yo; secciones = r.secciones; }
+      catch (e) { if (e.status !== 404) throw e; [yo, secciones] = await Promise.all([api("/api/yo"), api("/api/secciones")]); } // servidor aún sin actualizar
+    }
+    catch (e) { if (e.status !== 401) app.innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
     barraSesion();
     const v = destino || vista;
-    if (v && (v.tipo !== "seccion" || secciones.some((s) => s.id === v.id))) return ir(v);
-    ir(secciones.length ? { tipo: "seccion", id: secciones[0].id } : { tipo: "cuenta" });
+    const valida = v && (v.tipo === "seccion" ? secciones.some((s) => s.id === v.id) : (v.tipo === "cuenta" || yo.admin));
+    ir(valida ? v : (secciones.length ? { tipo: "seccion", id: secciones[0].id } : { tipo: "cuenta" }));
   }
 
   function ir(v) {
-    vista = v;
+    vista = v; guardarS(CLAVE_VISTA, JSON.stringify(v));
+    if (dlg.open) dlg.close();
     app.innerHTML = `<div class="rejilla"><nav class="lateral" aria-label="Panel" id="lateral"></nav><div id="vista"></div></div>`;
     const lat = $("#lateral");
-    const boton = (txt, v2, et) => `<button type="button" data-v='${esc(JSON.stringify(v2))}' aria-current="${JSON.stringify(v2) === JSON.stringify(vista)}"><span>${esc(txt)}</span>${et || ""}</button>`;
+    const clave = JSON.stringify(v);
+    const boton = (txt, v2, antes, despues) => `<button type="button" data-v='${esc(JSON.stringify(v2))}' aria-current="${JSON.stringify(v2) === clave}">${antes || ""}<span class="nom">${esc(txt)}</span>${despues || ""}</button>`;
     let h = '<div class="t">Secciones</div>';
-    h += secciones.length ? secciones.map((s) => boton(s.nombre, { tipo: "seccion", id: s.id }, s.visibilidad === "publica" ? '<span class="et">pública</span>' : '<span class="et int">interna</span>')).join("") : '<p class="ayuda" style="margin:4px 10px">Aún no tienes acceso a ninguna sección.</p>';
-    if (yo.admin) h += '<div class="t">Administración</div>' + boton("Secciones", { tipo: "secciones" }) + boton("Cuentas y permisos", { tipo: "cuentas" }) + boton("Historial", { tipo: "historial" });
+    h += secciones.length ? secciones.map((s) => boton(s.nombre, { tipo: "seccion", id: s.id },
+      `<span class="punto${s.visibilidad === "publica" ? "" : " int"}" title="${s.visibilidad === "publica" ? "Pública" : "Interna"}"></span>`, `<span class="n">${s.n}</span>`)).join("")
+      : '<p class="ayuda" style="margin:4px 10px">Aún no tienes acceso a ninguna sección.</p>';
+    if (yo.admin) h += '<div class="t">Administración</div>' + boton("Portada: aviso y carrusel", { tipo: "portada" }) + boton("Secciones", { tipo: "secciones" }) + boton("Cuentas y permisos", { tipo: "cuentas" }) + boton("Historial", { tipo: "historial" });
     h += '<div class="t">Tú</div>' + boton("Mi cuenta", { tipo: "cuenta" });
     lat.innerHTML = h;
     lat.onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) ir(JSON.parse(b.dataset.v)); };
     const cont = $("#vista");
-    const f = { seccion: vistaSeccion, secciones: vistaSecciones, cuentas: vistaCuentas, historial: vistaHistorial, cuenta: vistaCuenta }[v.tipo];
-    (f || vistaCuenta)(cont, v).catch((e) => { cont.innerHTML = `<div class="error">${esc(e.message)}</div>`; });
+    const f = { seccion: vistaSeccion, portada: vistaPortada, secciones: vistaSecciones, cuentas: vistaCuentas, historial: vistaHistorial, cuenta: vistaCuenta }[v.tipo] || vistaCuenta;
+    f(cont, v).catch((e) => { cont.innerHTML = `<div class="error">${esc(e.message)}</div>`; });
   }
+  const recargar = () => cargar(vista);
 
   /* ---------- Secciones y entradas ---------- */
 
@@ -201,48 +237,75 @@
 
   async function vistaSeccion(cont, v) {
     const s = secciones.find((x) => x.id === v.id);
-    const p = s.mis_permisos;
-    cont.innerHTML = '<p class="cargando">Cargando entradas…</p>';
+    const p = s.mis_permisos, pub = s.visibilidad === "publica", agenda = s.formato === "agenda";
+    cont.innerHTML = '<p class="cargando">Cargando…</p>';
     const ents = await api("/api/entradas?seccion=" + encodeURIComponent(s.id));
-    const pub = s.visibilidad === "publica";
-    cont.innerHTML = `<div class="cabeza"><div><h1>${esc(s.nombre)} <span class="et ${pub ? "" : "int"}">${pub ? "pública" : "interna"}</span></h1>
+    cont.innerHTML = `<div class="cabeza"><div><h1>${esc(s.nombre)} <span class="et ${pub ? "" : "int"}">${pub ? "pública" : "interna"}</span> <span class="et gris">${esc(FORMATOS[s.formato] ? FORMATOS[s.formato][0] : "Lista")}</span></h1>
       ${s.descripcion ? `<p class="lede">${esc(s.descripcion)}</p>` : ""}</div>
-      ${p.subir ? '<button type="button" id="b-nueva">+ Nueva entrada</button>' : ""}</div>
-      ${pub ? (p.subir ? '<p class="nota">Lo que subas aquí <b>se publica de inmediato</b> en meuami.org/lerma. Revisa que no lleve datos personales (nombres, matrículas, teléfonos, firmas) antes de subirlo.</p>' : "")
-        : '<p class="nota int">Sección interna: nada de lo que hay aquí sale en la página pública. Solo la ven las cuentas con permiso.</p>'}
-      <div id="form-entrada"></div>
+      ${p.subir ? `<button type="button" class="btn" id="b-nueva">+ ${agenda ? "Nueva actividad" : "Nueva entrada"}</button>` : ""}</div>
+      ${pub ? (p.subir ? '<p class="nota">Lo que subas aquí <b>se publica de inmediato</b> en meuami.org/lerma. Revisa que no lleve datos personales (nombres, matrículas, teléfonos, firmas).</p>' : "")
+        : '<p class="nota int">Sección interna: nada de aquí sale en la página pública. Solo la ven las cuentas con permiso.</p>'}
+      ${ents.length > 3 ? '<div class="herr"><input type="search" id="filtro" placeholder="Buscar en esta sección…" aria-label="Buscar en esta sección"><span class="cuenta" id="cuenta"></span></div>' : ""}
       <div class="entradas" id="lista"></div>`;
     if (p.subir) $("#b-nueva").onclick = () => formEntrada(s, null);
     const lista = $("#lista");
-    if (!ents.length) { lista.innerHTML = `<div class="vacio">Todavía no hay entradas en esta sección.${p.subir ? " Usa «Nueva entrada» para subir la primera." : ""}</div>`; return; }
-    lista.innerHTML = ents.map((e) => `<article class="entrada${e.visible ? "" : " oculta"}" data-id="${esc(e.id)}">
-      <div class="meta"><span>${fechaBonita(e.fecha)}</span>${e.tipo ? `<span>· ${esc(e.tipo)}</span>` : ""}${e.visible ? "" : '<span class="et gris">oculta</span>'}</div>
-      <h3>${esc(e.titulo)}</h3>${e.de ? `<div class="de">${esc(e.de)}</div>` : ""}
-      ${e.texto ? `<details><summary>Ver texto</summary><p class="txt">${esc(e.texto)}</p></details>` : ""}
-      ${e.archivos.length ? `<ul class="archivos">${e.archivos.map((a) => `<li data-a="${esc(a.id)}"><span class="n">${esc(a.nombre)} <small>${peso(a.tamano)}</small></span>
-        <button type="button" class="sec chico" data-acc="abrir">Abrir</button>${puedeBorrar(e, p) ? '<button type="button" class="peligro chico" data-acc="quitar">Quitar</button>' : ""}</li>`).join("")}</ul>` : ""}
-      <div class="pie"><span>Subida por ${esc(e.autor_alias || "una cuenta ya borrada")} · ${cuando(e.creada)}</span>
-        <span>${puedeEditar(e, p) ? '<button type="button" class="sec chico" data-acc="editar">Editar</button> <button type="button" class="sec chico" data-acc="adjuntar">Adjuntar archivos</button>' : ""}
-        ${puedeBorrar(e, p) ? ' <button type="button" class="peligro chico" data-acc="borrar">Borrar</button>' : ""}</span></div>
-      <div class="sub"></div></article>`).join("");
+    const pintar = (l) => {
+      if (!ents.length) { lista.innerHTML = `<div class="vacio"><b>Todavía no hay nada aquí</b>${p.subir ? `Usa «${agenda ? "Nueva actividad" : "Nueva entrada"}» para subir lo primero.` : ""}</div>`; return; }
+      if (!l.length) { lista.innerHTML = '<div class="vacio">Nada coincide con la búsqueda.</div>'; return; }
+      lista.innerHTML = l.map((e) => tarjetaEntrada(s, p, e)).join("");
+    };
+    pintar(ents);
+    const fil = $("#filtro");
+    if (fil) fil.oninput = () => {
+      const q = norm(fil.value.trim()).split(/\s+/).filter(Boolean);
+      const l = ents.filter((e) => { const h = norm([e.titulo, e.texto, e.de, e.tipo, e.lugar, e.archivos.map((a) => a.nombre).join(" ")].join(" ")); return q.every((x) => h.includes(x)); });
+      $("#cuenta").textContent = q.length ? `${l.length} de ${ents.length}` : "";
+      pintar(l);
+    };
     lista.onclick = async (ev) => {
       const b = ev.target.closest("button[data-acc]"); if (!b) return;
-      const art = b.closest(".entrada"); const e = ents.find((x) => x.id === art.dataset.id);
+      const e = ents.find((x) => x.id === b.closest(".entrada").dataset.id);
       const acc = b.dataset.acc;
       try {
         if (acc === "abrir") await abrirArchivo(s, e, b.closest("li").dataset.a);
         else if (acc === "quitar") {
           const a = e.archivos.find((x) => x.id === b.closest("li").dataset.a);
           if (!confirm(`¿Quitar el archivo «${a.nombre}»? No se puede deshacer.`)) return;
-          await api("/api/archivos/borrar", { cuerpo: { id: a.id } }); aviso("Archivo quitado."); ir(vista);
+          await api("/api/archivos/borrar", { cuerpo: { id: a.id } }); aviso("Archivo quitado."); recargar();
         } else if (acc === "editar") formEntrada(s, e);
-        else if (acc === "adjuntar") formAdjuntar(s, e, $(".sub", art));
-        else if (acc === "borrar") {
-          if (!confirm(`¿Borrar «${e.titulo}» y sus ${e.archivos.length} archivos? No se puede deshacer.`)) return;
-          await api("/api/entradas/borrar", { cuerpo: { id: e.id } }); aviso("Entrada borrada."); ir(vista);
+        else if (acc === "adjuntar") formAdjuntar(s, e);
+        else if (acc === "fijar" || acc === "ver") {
+          b.disabled = true;
+          const campo = acc === "fijar" ? { fijada: !e.fijada } : { visible: !e.visible };
+          await api("/api/entradas/editar", { cuerpo: { id: e.id, ...campo } });
+          aviso(acc === "fijar" ? (e.fijada ? "Ya no está fijada." : "Fijada hasta arriba.") : (e.visible ? "Oculta: ya no se muestra." : "Visible otra vez."));
+          recargar();
+        } else if (acc === "borrar") {
+          if (!confirm(`¿Borrar «${e.titulo}»${e.archivos.length ? ` y sus ${e.archivos.length} archivos` : ""}? No se puede deshacer.`)) return;
+          await api("/api/entradas/borrar", { cuerpo: { id: e.id } }); aviso("Borrada."); recargar();
         }
       } catch (err) { aviso(err.message, true); }
     };
+  }
+
+  function tarjetaEntrada(s, p, e) {
+    const ed = puedeEditar(e, p), bo = puedeBorrar(e, p);
+    return `<article class="entrada${e.visible ? "" : " oculta"}${e.fijada ? " fijada" : ""}" data-id="${esc(e.id)}">
+      <div class="meta"><span>${fechaBonita(e.fecha)}${e.hora ? " · " + esc(e.hora) + " h" : ""}</span>${e.tipo ? `<span>· ${esc(e.tipo)}</span>` : ""}
+        ${e.fijada ? '<span class="et mag">fijada</span>' : ""}${e.visible ? "" : '<span class="et gris">oculta</span>'}</div>
+      <h3>${esc(e.titulo)}</h3>
+      ${e.lugar || e.de ? `<div class="de">${[e.lugar ? "Lugar: " + esc(e.lugar) : "", esc(e.de)].filter(Boolean).join(" · ")}</div>` : ""}
+      ${e.texto ? `<details><summary>Ver texto</summary><p class="txt">${esc(e.texto)}</p></details>` : ""}
+      ${e.enlace ? `<div class="de" style="margin-top:6px">Enlace: <a href="${esc(e.enlace)}" target="_blank" rel="noopener">${esc(e.enlace.replace(/^https:\/\//, "").slice(0, 60))}</a></div>` : ""}
+      ${e.archivos.length ? `<ul class="archivos">${e.archivos.map((a) => `<li data-a="${esc(a.id)}"><span class="n">${esc(a.nombre)} <small>${peso(a.tamano)}</small></span>
+        <button type="button" class="btn sec chico" data-acc="abrir">Abrir</button>${bo ? '<button type="button" class="btn peligro chico" data-acc="quitar">Quitar</button>' : ""}</li>`).join("")}</ul>` : ""}
+      <div class="pie"><span>Por ${esc(e.autor_alias || "una cuenta borrada")} · ${cuando(e.creada)}</span>
+        <span class="bts">${ed ? `<button type="button" class="btn fantasma chico" data-acc="fijar">${e.fijada ? "Desfijar" : "Fijar"}</button>
+          <button type="button" class="btn fantasma chico" data-acc="ver">${e.visible ? "Ocultar" : "Mostrar"}</button>
+          <button type="button" class="btn sec chico" data-acc="adjuntar">Adjuntar</button>
+          <button type="button" class="btn sec chico" data-acc="editar">Editar</button>` : ""}
+        ${bo ? '<button type="button" class="btn peligro chico" data-acc="borrar">Borrar</button>' : ""}</span></div>
+    </article>`;
   }
 
   async function abrirArchivo(s, e, id) {
@@ -251,99 +314,251 @@
     location.href = BASE + r.url; // se descarga; el enlace caduca en 5 minutos
   }
 
-  function selectorArchivos(id) {
-    return `<label for="${id}">Archivos</label><input id="${id}" type="file" multiple accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,.docx,.xlsx,.pptx,.doc,.xls,.odt,.txt,.csv,.zip,.mp3,.m4a,.mp4">
-      <p class="ayuda">PDF, imágenes, Office, texto, audio, video o ZIP. Las fotos se limpian aquí, en tu navegador, antes de subirse: se les quitan la ubicación, la fecha y los datos de la cámara. Los PDF y documentos de Office se suben tal cual: revisa que sus propiedades no lleven tu nombre.</p>
-      <div class="progreso" aria-live="polite"></div>`;
-  }
-
-  // Vuelve a dibujar las fotos en un lienzo: el archivo nuevo ya no trae EXIF (GPS, cámara, fecha).
-  async function limpiarImagen(f) {
+  // Vuelve a dibujar las fotos en un lienzo: el archivo nuevo ya no trae EXIF
+  // (ubicación, cámara, fecha). Con "lado" se reduce si es más grande.
+  async function limpiarImagen(f, lado) {
     const tipo = { "image/jpeg": "image/jpeg", "image/png": "image/png", "image/webp": "image/webp" }[f.type];
     if (!tipo || typeof createImageBitmap !== "function") return f;
     const bm = await createImageBitmap(f, { imageOrientation: "from-image" });
-    const cv = document.createElement("canvas"); cv.width = bm.width; cv.height = bm.height;
-    cv.getContext("2d").drawImage(bm, 0, 0); if (bm.close) bm.close();
-    const blob = await new Promise((ok) => cv.toBlob(ok, tipo, 0.92));
+    const k = lado ? Math.min(1, lado / Math.max(bm.width, bm.height)) : 1;
+    const cv = document.createElement("canvas"); cv.width = Math.round(bm.width * k); cv.height = Math.round(bm.height * k);
+    cv.getContext("2d").drawImage(bm, 0, 0, cv.width, cv.height); if (bm.close) bm.close();
+    const blob = await new Promise((ok) => cv.toBlob(ok, tipo, 0.9));
     if (!blob) throw new Error("No se pudo preparar la imagen " + f.name + ".");
     return new File([blob], f.name, { type: tipo });
   }
 
-  async function subirArchivos(entradaId, input) {
-    const files = [...input.files];
-    const prog = input.parentElement.querySelector(".progreso") || input.nextElementSibling;
-    let hechos = 0;
-    for (const f0 of files) {
-      if (prog) prog.textContent = `Subiendo ${hechos + 1} de ${files.length}: ${f0.name}…`;
-      const f = await limpiarImagen(f0);
-      await api(`/api/archivos?entrada=${encodeURIComponent(entradaId)}&nombre=${encodeURIComponent(f0.name)}`, { archivo: f });
-      hechos++;
-    }
-    if (prog) prog.textContent = "";
-    return hechos;
+  // Zona para arrastrar o elegir archivos.
+  function zonaArchivos(raiz) {
+    const zona = $(".zona", raiz), inp = $("input[type=file]", zona), ul = $(".elegidos", raiz);
+    let lista = [];
+    const pintar = () => { ul.innerHTML = lista.map((f, i) => `<li data-i="${i}"><span class="n">${esc(f.name)} <small>${peso(f.size)}</small></span><progress max="1" value="0" hidden></progress><button type="button" class="btn fantasma chico" data-q aria-label="Quitar ${esc(f.name)}">✕</button></li>`).join(""); };
+    const agregar = (fs) => { lista = lista.concat([...fs]); pintar(); };
+    inp.onchange = () => { agregar(inp.files); inp.value = ""; };
+    zona.onclick = (e) => { if (e.target !== inp) inp.click(); };
+    zona.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } };
+    ["dragenter", "dragover"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.add("sobre"); }));
+    ["dragleave", "drop"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.remove("sobre"); }));
+    zona.addEventListener("drop", (e) => agregar(e.dataTransfer.files));
+    ul.onclick = (e) => { const b = e.target.closest("[data-q]"); if (b) { lista.splice(+b.closest("li").dataset.i, 1); pintar(); } };
+    return {
+      archivos: () => lista,
+      async subirA(entradaId) {
+        let n = 0;
+        for (let i = 0; i < lista.length; i++) {
+          const li = $(`li[data-i="${i}"]`, ul), barra = $("progress", li); barra.hidden = false; $("[data-q]", li).hidden = true;
+          const f = await limpiarImagen(lista[i]);
+          await subir(`/api/archivos?entrada=${encodeURIComponent(entradaId)}&nombre=${encodeURIComponent(lista[i].name)}`, f, (x) => (barra.value = x));
+          barra.value = 1; li.classList.add("hecho"); n++;
+        }
+        return n;
+      },
+    };
   }
+  const htmlZona = () => `<label>Archivos <span class="opc">(opcional)</span></label>
+    <div class="zona" tabindex="0" role="button" aria-label="Elegir archivos"><input type="file" multiple accept="${ACEPTA}" tabindex="-1">
+      <b>Arrastra aquí los archivos</b> o haz clic para elegirlos<br><small>PDF, imágenes, Office, texto, audio, video o ZIP · hasta 25 MB cada uno</small></div>
+    <ul class="elegidos"></ul>
+    <p class="ayuda">Las fotos se limpian en tu navegador antes de subirse (sin ubicación ni datos de la cámara). Los PDF y documentos de Office se suben tal cual: revisa que sus propiedades no lleven tu nombre.</p>`;
 
   function formEntrada(s, e) {
-    const caja = $("#form-entrada");
-    const tipos = s.tipos || [];
-    const nuevo = !e; e = e || { titulo: "", fecha: hoy(), tipo: tipos[0] || "", de: "", texto: "", visible: 1 };
-    caja.innerHTML = `<form class="caja" id="f-ent">
-      <h2>${nuevo ? "Nueva entrada en " + esc(s.nombre) : "Editar entrada"}</h2>
-      <label for="et">Título</label><input id="et" type="text" maxlength="200" required value="${esc(e.titulo)}">
-      <div class="fila"><div><label for="ef">Fecha del documento</label><input id="ef" type="date" required value="${esc(e.fecha)}"></div>
-      <div><label for="ety">Tipo</label>${tipos.length ? `<select id="ety">${tipos.map((t) => `<option${t === e.tipo ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>` : `<input id="ety" type="text" maxlength="40" value="${esc(e.tipo)}">`}</div></div>
-      <label for="ed">Quién lo emite <span class="ayuda">(opcional)</span></label><input id="ed" type="text" maxlength="120" value="${esc(e.de)}" placeholder="Por ejemplo: Asamblea de Lerma, Rectoría de Unidad">
-      <p class="ayuda">Identifica instancias por su cargo o nombre colectivo, no a personas.</p>
-      <label for="ex">Texto <span class="ayuda">(opcional)</span></label><textarea id="ex" maxlength="30000">${esc(e.texto)}</textarea>
-      ${nuevo ? selectorArchivos("ea") : ""}
+    const tipos = s.tipos || [], agenda = s.formato === "agenda", nuevo = !e;
+    e = e || { titulo: "", fecha: hoy(), hora: "", lugar: "", tipo: tipos[0] || "", de: "", texto: "", enlace: "", visible: 1, fijada: 0 };
+    abrirDialogo(`<form id="f-ent">${cabDlg(nuevo ? (agenda ? "Nueva actividad" : "Nueva entrada") + " · " + esc(s.nombre) : "Editar")}
+      <label for="et">${agenda ? "Nombre de la actividad" : "Título"}</label><input id="et" type="text" maxlength="200" required value="${esc(e.titulo)}">
+      <div class="${agenda ? "fila3" : "fila"}"><div><label for="ef">${agenda ? "Fecha" : "Fecha del documento"}</label><input id="ef" type="date" required value="${esc(e.fecha)}"></div>
+        ${agenda ? `<div><label for="eh">Hora <span class="opc">(opcional)</span></label><input id="eh" type="time" value="${esc(e.hora)}"></div>` : ""}
+        <div><label for="ety">Tipo</label>${tipos.length ? `<select id="ety">${tipos.map((t) => `<option${t === e.tipo ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>` : `<input id="ety" type="text" maxlength="40" value="${esc(e.tipo)}">`}</div></div>
+      ${agenda ? `<label for="el">Lugar <span class="opc">(opcional)</span></label><input id="el" type="text" maxlength="160" value="${esc(e.lugar)}" placeholder="Por ejemplo: Explanada de la Unidad, en línea">` : ""}
+      <label for="ed">Quién ${agenda ? "convoca" : "lo emite"} <span class="opc">(opcional)</span></label><input id="ed" type="text" maxlength="120" value="${esc(e.de)}" placeholder="Por ejemplo: Asamblea de Lerma, Rectoría de Unidad">
+      <p class="ayuda">Nombra instancias por su cargo o nombre colectivo, no a personas.</p>
+      <label for="ex">${agenda ? "Detalles" : "Texto"} <span class="opc">(opcional)</span></label><textarea id="ex" maxlength="30000">${esc(e.texto)}</textarea>
+      <label for="en">Enlace <span class="opc">(opcional: transmisión, formulario, mapa, nota)</span></label><input id="en" type="url" maxlength="500" value="${esc(e.enlace)}" placeholder="https://…">
+      ${nuevo ? htmlZona() : ""}
+      <label class="chk"><input id="efj" type="checkbox"${e.fijada ? " checked" : ""}> Fijar hasta arriba de la sección</label>
       <label class="chk"><input id="ev" type="checkbox"${e.visible ? " checked" : ""}> ${s.visibilidad === "publica" ? "Visible en la página pública" : "Visible para las cuentas con permiso"}</label>
-      <div class="acciones"><button type="submit">${nuevo ? (s.visibilidad === "publica" ? "Publicar" : "Guardar") : "Guardar cambios"}</button><button type="button" class="sec" id="b-canc">Cancelar</button></div></form>`;
-    const f = $("#f-ent");
-    caja.scrollIntoView({ behavior: "smooth", block: "start" });
-    $("#et", f).focus();
-    $("#b-canc").onclick = () => { caja.innerHTML = ""; };
-    f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
-      const c = { titulo: $("#et", f).value.trim(), fecha: $("#ef", f).value, tipo: $("#ety", f).value.trim(), de: $("#ed", f).value.trim(), texto: $("#ex", f).value, visible: $("#ev", f).checked };
-      if (nuevo) {
-        const r = await api("/api/entradas", { cuerpo: { seccion: s.id, ...c } });
-        let n = 0;
-        try { n = await subirArchivos(r.id, $("#ea", f)); }
-        catch (err) { aviso("La entrada se guardó, pero un archivo no se subió: " + err.message, true); ir(vista); return; }
-        aviso(s.visibilidad === "publica" ? `Publicado${n ? ` con ${n} archivo${n > 1 ? "s" : ""}` : ""}.` : "Guardado.");
-      } else {
-        await api("/api/entradas/editar", { cuerpo: { id: e.id, ...c } });
-        aviso("Cambios guardados.");
-      }
-      ir(vista);
-    }); };
+      <div class="pie-dlg"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button type="submit" class="btn">${nuevo ? (s.visibilidad === "publica" ? "Publicar" : "Guardar") : "Guardar cambios"}</button></div>
+    </form>`, (f) => {
+      const zona = nuevo ? zonaArchivos(f) : null;
+      f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
+        const c = { titulo: $("#et", f).value.trim(), fecha: $("#ef", f).value, tipo: $("#ety", f).value.trim(), de: $("#ed", f).value.trim(), texto: $("#ex", f).value,
+          enlace: $("#en", f).value.trim(), visible: $("#ev", f).checked, fijada: $("#efj", f).checked };
+        if (agenda) { c.hora = $("#eh", f).value; c.lugar = $("#el", f).value.trim(); }
+        if (nuevo) {
+          const r = await api("/api/entradas", { cuerpo: { seccion: s.id, ...c } });
+          let n = 0;
+          try { n = await zona.subirA(r.id); }
+          catch (err) { dlg.close(); aviso("Se guardó, pero un archivo no se subió: " + err.message, true); recargar(); return; }
+          aviso(s.visibilidad === "publica" && c.visible ? `Publicado${n ? ` con ${n} archivo${n > 1 ? "s" : ""}` : ""}.` : "Guardado.");
+        } else {
+          await api("/api/entradas/editar", { cuerpo: { id: e.id, ...c } });
+          aviso("Cambios guardados.");
+        }
+        dlg.close(); recargar();
+      }); };
+    });
   }
 
-  function formAdjuntar(s, e, caja) {
-    caja.innerHTML = `<form class="caja" style="margin:12px 0 0;box-shadow:none;background:var(--paper)">${selectorArchivos("aa-" + e.id)}
-      <div class="acciones"><button type="submit">Subir</button><button type="button" class="sec" data-c>Cancelar</button></div></form>`;
-    const f = $("form", caja);
-    $("[data-c]", f).onclick = () => { caja.innerHTML = ""; };
-    f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
-      const inp = $("input[type=file]", f);
-      if (!inp.files.length) throw new Error("Elige al menos un archivo.");
-      const n = await subirArchivos(e.id, inp);
-      aviso(`${n} archivo${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}.`); ir(vista);
+  function formAdjuntar(s, e) {
+    abrirDialogo(`<form id="f-adj">${cabDlg("Adjuntar a «" + esc(e.titulo) + "»")}${htmlZona()}
+      <div class="pie-dlg"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button type="submit" class="btn">Subir</button></div></form>`, (f) => {
+      const zona = zonaArchivos(f);
+      f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
+        if (!zona.archivos().length) throw new Error("Elige al menos un archivo.");
+        const n = await zona.subirA(e.id);
+        aviso(`${n} archivo${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}.`); dlg.close(); recargar();
+      }); };
+    });
+  }
+
+  /* ---------- Administración: portada (aviso y carrusel) ---------- */
+
+  const PREDETERMINADAS = [
+    { tipo: "logo", imagen: "lerma-en-dialogo.png", alt: "Lerma en diálogo. Comunidad universitaria en reflexión, deliberación y acuerdos", enlace: "https://www.ler.uam.mx/UAML/tableroinformativo/", boton: "Ir al tablero informativo", color: "magenta" },
+    { tipo: "logo", imagen: "enterate.png", alt: "¡Entérate! ¿Qué sucede en la UAM?", enlace: "https://comunicacion.uam.mx/enterate/", boton: "Ir a ¡Entérate!", color: "azul" },
+    { tipo: "logo", imagen: "logo-paro.png", alt: "En el marco del Paro Estudiantil UAM 2026-2027, con los logotipos de las cinco unidades", color: "azul" },
+    { tipo: "foto", imagen: "hero.jpg", alt: "Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente", etiqueta: "Paro estudiantil UAM 2026-2027", titulo: "Lerma", texto: "Agenda, comunicados, documentos y minutas, publicados completos y en un solo lugar.", color: "magenta" },
+  ];
+  let versionImg = Date.now();
+  const srcDiapo = (d) => d.subida ? `${BASE}/imagen/${d.id}?v=${versionImg}` : (d.imagen ? "../" + d.imagen : "");
+
+  async function vistaPortada(cont) {
+    const [pub, diapos] = await Promise.all([api("/api/publico"), api("/api/diapositivas")]);
+    const a = pub.aviso || null;
+    cont.innerHTML = `<div class="cabeza"><div><h1>Portada</h1><p class="lede">Lo primero que se ve en meuami.org/lerma: un aviso destacado arriba y el carrusel de inicio.</p></div></div>
+      <form class="caja acento" id="f-aviso"><h2>Aviso destacado</h2>
+        <p class="ayuda" style="margin-top:-4px">Una franja arriba de todo el sitio, para lo urgente: una asamblea hoy, un cambio de sede, una convocatoria.</p>
+        <label for="at">Texto del aviso <span class="opc">(vacío = sin aviso)</span></label><input id="at" type="text" maxlength="300" value="${esc(a ? a.texto : "")}" placeholder="Por ejemplo: Asamblea general hoy a las 16:30 en la explanada">
+        <div class="fila"><div><label for="ae">Enlace <span class="opc">(opcional)</span></label><input id="ae" type="url" value="${esc(a ? a.enlace : "")}" placeholder="https://…"></div>
+          <div><label for="ab">Texto del botón</label><input id="ab" type="text" maxlength="40" value="${esc(a ? a.boton : "")}" placeholder="Ver más"></div></div>
+        <div class="fila"><div><label>Tono</label><div class="opciones">
+            <label class="opcion"><input type="radio" name="atono" value="info"${!a || a.tono !== "urgente" ? " checked" : ""}><span><b>Informativo</b><small>Franja ciruela</small></span></label>
+            <label class="opcion"><input type="radio" name="atono" value="urgente"${a && a.tono === "urgente" ? " checked" : ""}><span><b>Urgente</b><small>Magenta, con punto que parpadea</small></span></label></div></div>
+          <div><label for="ah">Se quita solo después del <span class="opc">(opcional)</span></label><input id="ah" type="date" value="${esc(a ? a.hasta : "")}"></div></div>
+        <div class="vista-aviso" id="av-prev"></div>
+        <div class="acciones"><button type="submit" class="btn">Guardar aviso</button>${a ? '<button type="button" class="btn peligro" id="b-quitar-aviso">Quitar aviso</button>' : ""}</div>
+      </form>
+      <div class="caja acento"><div class="cabeza" style="margin-bottom:8px"><div><h2>Carrusel de inicio</h2>
+        <p class="ayuda" style="margin-top:-4px">Avanza solo cada 6.5 segundos. Hasta 12 diapositivas; las pausadas no se muestran.</p></div>
+        ${diapos.length && diapos.length < 12 ? '<button type="button" class="btn" id="b-ndiapo">+ Nueva diapositiva</button>' : ""}</div>
+        <div id="diapos"></div></div>`;
+    const fa = $("#f-aviso");
+    const previa = () => {
+      const t = $("#at", fa).value.trim(), urg = $("input[name=atono]:checked", fa).value === "urgente";
+      $("#av-prev").innerHTML = t ? `<div class="aviso-top${urg ? " urgente" : ""}"><div class="w"><p>${esc(t)}</p>${$("#ae", fa).value.trim() ? `<span class="btn chico" style="background:#fff;color:var(--ciruela);border-radius:999px">${esc($("#ab", fa).value.trim() || "Ver más")} →</span>` : ""}</div></div>` : "";
+    };
+    fa.oninput = previa; fa.onchange = previa; previa();
+    fa.onsubmit = (ev) => { ev.preventDefault(); enviar(fa, async () => {
+      const t = $("#at", fa).value.trim();
+      await api("/api/aviso", { cuerpo: { texto: t, enlace: $("#ae", fa).value.trim(), boton: $("#ab", fa).value.trim(), tono: $("input[name=atono]:checked", fa).value, hasta: $("#ah", fa).value } });
+      aviso(t ? "Aviso publicado." : "Aviso quitado."); ir(vista);
     }); };
+    if (a) $("#b-quitar-aviso").onclick = async () => { try { await api("/api/aviso", { cuerpo: { texto: "" } }); aviso("Aviso quitado."); ir(vista); } catch (e) { aviso(e.message, true); } };
+
+    const caja = $("#diapos");
+    if (!diapos.length) {
+      caja.innerHTML = `<div class="vacio"><b>Se está mostrando el carrusel predeterminado</b>Lerma en diálogo, ¡Entérate!, el logo del paro y la foto de la Unidad.
+        <div class="acciones" style="justify-content:center"><button type="button" class="btn" id="b-importar">Pasarlas aquí para editarlas</button></div></div>`;
+      $("#b-importar").onclick = async (ev) => {
+        ev.target.disabled = true;
+        try { for (const d of PREDETERMINADAS) await api("/api/diapositivas", { cuerpo: d }); aviso("Listo: ya puedes editar el carrusel."); ir(vista); }
+        catch (e) { aviso(e.message, true); ev.target.disabled = false; }
+      };
+      return;
+    }
+    caja.innerHTML = `<div class="diapos">${diapos.map((d, i) => { const src = srcDiapo(d);
+      return `<div class="diapo${d.activa ? "" : " pausada"}" data-id="${esc(d.id)}">
+        <div class="mini${d.tipo === "foto" ? " foto" : ""}" style="${src ? `background-image:url('${esc(src)}')` : ""}">${src ? "" : "sin imagen"}</div>
+        <div class="d"><b>${i + 1}. ${esc(d.titulo || d.alt)}</b><small>${d.tipo === "foto" ? "Foto con texto" : "Imagen o logo"}${d.activa ? "" : " · pausada"}${d.enlace ? " · lleva a " + esc(d.enlace.replace(/^https:\/\//, "").slice(0, 50)) : ""}</small></div>
+        <div class="bts"><button type="button" class="btn fantasma chico" data-acc="sube" aria-label="Subir"${i === 0 ? " disabled" : ""}>↑</button><button type="button" class="btn fantasma chico" data-acc="baja" aria-label="Bajar"${i === diapos.length - 1 ? " disabled" : ""}>↓</button>
+          <button type="button" class="btn fantasma chico" data-acc="activa">${d.activa ? "Pausar" : "Activar"}</button><button type="button" class="btn sec chico" data-acc="editar">Editar</button><button type="button" class="btn peligro chico" data-acc="borrar">Borrar</button></div></div>`; }).join("")}</div>`;
+    caja.onclick = async (ev) => {
+      const b = ev.target.closest("button[data-acc]"); if (!b) return;
+      const i = diapos.findIndex((x) => x.id === b.closest(".diapo").dataset.id), d = diapos[i];
+      try {
+        if (b.dataset.acc === "editar") return formDiapo(d);
+        if (b.dataset.acc === "sube" || b.dataset.acc === "baja") {
+          const ids = diapos.map((x) => x.id), j = i + (b.dataset.acc === "sube" ? -1 : 1);
+          [ids[i], ids[j]] = [ids[j], ids[i]];
+          await api("/api/diapositivas/orden", { cuerpo: { ids } });
+        } else if (b.dataset.acc === "activa") await api("/api/diapositivas/editar", { cuerpo: { id: d.id, activa: !d.activa } });
+        else if (b.dataset.acc === "borrar") { if (!confirm("¿Borrar esta diapositiva?")) return; await api("/api/diapositivas/borrar", { cuerpo: { id: d.id } }); aviso("Diapositiva borrada."); }
+        ir(vista);
+      } catch (e) { aviso(e.message, true); }
+    };
+    if ($("#b-ndiapo")) $("#b-ndiapo").onclick = () => formDiapo(null);
+  }
+
+  function formDiapo(d) {
+    const nueva = !d;
+    d = d || { tipo: "logo", imagen: "", subida: false, alt: "", titulo: "", texto: "", etiqueta: "", enlace: "", boton: "", color: "magenta", activa: true };
+    const src = srcDiapo(d);
+    abrirDialogo(`<form id="f-diapo">${cabDlg(nueva ? "Nueva diapositiva" : "Editar diapositiva")}
+      <label>Tipo</label><div class="opciones">
+        <label class="opcion"><input type="radio" name="dt" value="logo"${d.tipo !== "foto" ? " checked" : ""}><span><b>Imagen o logo</b><small>Centrada sobre fondo claro: carteles, logos, invitaciones.</small></span></label>
+        <label class="opcion"><input type="radio" name="dt" value="foto"${d.tipo === "foto" ? " checked" : ""}><span><b>Foto con texto</b><small>Foto a todo lo ancho con título encima.</small></span></label></div>
+      <label>Imagen</label>
+      <div class="zona" tabindex="0" role="button" aria-label="Elegir imagen"><input type="file" accept=".png,.jpg,.jpeg,.webp" tabindex="-1"><b>Arrastra la imagen</b> o haz clic para elegirla<br><small>PNG, JPG o WEBP. Se limpia y se ajusta en tu navegador.</small></div>
+      <ul class="elegidos"></ul>
+      <img class="previa-img" id="dprev" ${src ? `src="${esc(src)}" alt="Imagen actual"` : 'alt="" hidden'}>
+      <label for="dalt">Descripción de la imagen</label><input id="dalt" type="text" maxlength="300" required value="${esc(d.alt)}" placeholder="Qué se ve o qué dice la imagen">
+      <p class="ayuda">La leen los lectores de pantalla. Si la imagen tiene texto, escríbelo aquí.</p>
+      <div class="fila"><div><label for="dti">Título <span class="opc">(opcional)</span></label><input id="dti" type="text" maxlength="120" value="${esc(d.titulo)}"></div>
+        <div><label for="det">Etiqueta pequeña <span class="opc">(opcional)</span></label><input id="det" type="text" maxlength="60" value="${esc(d.etiqueta)}" placeholder="Paro estudiantil UAM 2026-2027"></div></div>
+      <div id="dtx-c"><label for="dtx">Texto bajo el título <span class="opc">(solo en foto)</span></label><input id="dtx" type="text" maxlength="300" value="${esc(d.texto)}"></div>
+      <div class="fila"><div><label for="den">Al hacer clic lleva a <span class="opc">(opcional)</span></label><input id="den" type="url" value="${esc(d.enlace)}" placeholder="https://…"></div>
+        <div><label for="dbo">Texto del botón</label><input id="dbo" type="text" maxlength="40" value="${esc(d.boton)}" placeholder="Ir al sitio"></div></div>
+      <label>Color del botón y del fondo</label>
+      <div class="colores">${Object.entries(COLORES).map(([k, c]) => `<label title="${k}"><input type="radio" name="dc" value="${k}"${d.color === k ? " checked" : ""} aria-label="${k}"><span style="background:${c}"></span></label>`).join("")}</div>
+      <label class="chk"><input id="dac" type="checkbox"${d.activa ? " checked" : ""}> Mostrar en el carrusel</label>
+      <div class="pie-dlg"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button type="submit" class="btn">${nueva ? "Crear" : "Guardar"}</button></div>
+    </form>`, (f) => {
+      const zona = $(".zona", f), inp = $("input[type=file]", zona), ul = $(".elegidos", f), prev = $("#dprev", f);
+      let img = null;
+      const elegir = async (fl) => {
+        if (!fl) return;
+        if (!/^image\/(png|jpeg|webp)$/.test(fl.type)) { aviso("La imagen debe ser PNG, JPG o WEBP.", true); return; }
+        try { img = await limpiarImagen(fl, 2400); } catch (e) { aviso(e.message, true); return; }
+        ul.innerHTML = `<li><span class="n">${esc(fl.name)} <small>${peso(img.size)}, lista para subir</small></span></li>`;
+        prev.src = URL.createObjectURL(img); prev.alt = "Imagen nueva"; prev.hidden = false;
+      };
+      inp.onchange = () => elegir(inp.files[0]);
+      zona.onclick = (e) => { if (e.target !== inp) inp.click(); };
+      zona.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } };
+      ["dragenter", "dragover"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.add("sobre"); }));
+      ["dragleave", "drop"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.remove("sobre"); }));
+      zona.addEventListener("drop", (e) => elegir(e.dataTransfer.files[0]));
+      const tipoTx = () => { $("#dtx-c", f).hidden = $("input[name=dt]:checked", f).value !== "foto"; };
+      $$("input[name=dt]", f).forEach((r) => (r.onchange = tipoTx)); tipoTx();
+      f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
+        if (nueva && !img) throw new Error("Elige una imagen.");
+        const c = { tipo: $("input[name=dt]:checked", f).value, alt: $("#dalt", f).value.trim(), titulo: $("#dti", f).value.trim(), etiqueta: $("#det", f).value.trim(),
+          texto: $("#dtx", f).value.trim(), enlace: $("#den", f).value.trim(), boton: $("#dbo", f).value.trim(), color: ($("input[name=dc]:checked", f) || {}).value || "magenta", activa: $("#dac", f).checked };
+        let id = d.id;
+        if (nueva) id = (await api("/api/diapositivas", { cuerpo: c })).id;
+        else await api("/api/diapositivas/editar", { cuerpo: { id, ...c } });
+        if (img) {
+          try { await subir(`/api/diapositivas/imagen?id=${encodeURIComponent(id)}&nombre=${encodeURIComponent(img.name)}`, img); versionImg = Date.now(); }
+          catch (e) { if (nueva) await api("/api/diapositivas/borrar", { cuerpo: { id } }).catch(() => {}); throw e; }
+        }
+        aviso(nueva ? "Diapositiva creada." : "Diapositiva guardada."); dlg.close(); ir(vista);
+      }); };
+    });
   }
 
   /* ---------- Administración: secciones ---------- */
 
   async function vistaSecciones(cont) {
     const secs = await api("/api/secciones");
-    cont.innerHTML = `<h1>Secciones</h1>
-      <p class="lede">Las <b>públicas</b> salen en meuami.org/lerma en el orden que les pongas. Las <b>internas</b> nunca salen: solo las ven las cuentas a las que les des permiso.</p>
-      <div class="caja"><table class="tabla"><thead><tr><th>Orden</th><th>Sección</th><th>Visibilidad</th><th class="c">Entradas</th><th></th></tr></thead><tbody>
-      ${secs.map((s) => `<tr data-id="${esc(s.id)}"><td>${s.orden}</td><td><b>${esc(s.nombre)}</b><br><small class="ayuda">${esc((s.tipos || []).join(" · ") || "sin tipos")}</small></td>
+    cont.innerHTML = `<div class="cabeza"><div><h1>Secciones</h1>
+      <p class="lede">Las <b>públicas</b> salen en meuami.org/lerma en este orden. Las <b>internas</b> nunca salen: solo las ven las cuentas con permiso.</p></div>
+      <button type="button" class="btn" id="b-nsec">+ Nueva sección</button></div>
+      <div class="caja desplaza"><table class="tabla"><thead><tr><th>Orden</th><th>Sección</th><th>Formato</th><th>Visibilidad</th><th class="c">Entradas</th><th></th></tr></thead><tbody>
+      ${secs.map((s) => `<tr data-id="${esc(s.id)}"><td>${s.orden}</td><td><b>${esc(s.nombre)}</b><br><small class="ayuda">${esc((s.tipos || []).join(" · ") || "tipo libre")}</small></td>
+        <td>${esc(FORMATOS[s.formato] ? FORMATOS[s.formato][0] : "Lista")}</td>
         <td><span class="et ${s.visibilidad === "publica" ? "" : "int"}">${s.visibilidad === "publica" ? "pública" : "interna"}</span></td><td class="c">${s.n}</td>
-        <td style="text-align:right;white-space:nowrap"><button type="button" class="sec chico" data-acc="editar">Editar</button> <button type="button" class="peligro chico" data-acc="borrar">Borrar</button></td></tr>`).join("")}
-      </tbody></table></div>
-      <div id="f-sec-caja"></div>
-      <div class="acciones"><button type="button" id="b-nsec">+ Nueva sección</button></div>`;
+        <td style="text-align:right;white-space:nowrap"><button type="button" class="btn sec chico" data-acc="editar">Editar</button> <button type="button" class="btn peligro chico" data-acc="borrar">Borrar</button></td></tr>`).join("")}
+      </tbody></table></div>`;
     $("#b-nsec").onclick = () => formSeccion(null);
     $("tbody", cont).onclick = async (ev) => {
       const b = ev.target.closest("button[data-acc]"); if (!b) return;
@@ -351,34 +566,34 @@
       if (b.dataset.acc === "editar") return formSeccion(s);
       if (s.n > 0) return aviso(`«${s.nombre}» tiene ${s.n} entradas. Bórralas antes de borrar la sección.`, true);
       if (!confirm(`¿Borrar la sección «${s.nombre}»?`)) return;
-      try { await api("/api/secciones/borrar", { cuerpo: { id: s.id } }); aviso("Sección borrada."); cargar(); } catch (e) { aviso(e.message, true); }
+      try { await api("/api/secciones/borrar", { cuerpo: { id: s.id } }); aviso("Sección borrada."); cargar({ tipo: "secciones" }); } catch (e) { aviso(e.message, true); }
     };
   }
 
   function formSeccion(s) {
-    const caja = $("#f-sec-caja");
-    const nueva = !s; s = s || { nombre: "", descripcion: "", visibilidad: "interna", tipos: [], orden: "" };
-    caja.innerHTML = `<form class="caja" id="f-sec"><h2>${nueva ? "Nueva sección" : "Editar «" + esc(s.nombre) + "»"}</h2>
+    const nueva = !s;
+    s = s || { nombre: "", descripcion: "", visibilidad: "interna", formato: "lista", tipos: [], orden: "" };
+    abrirDialogo(`<form id="f-sec">${cabDlg(nueva ? "Nueva sección" : "Editar «" + esc(s.nombre) + "»")}
       <label for="sn">Nombre</label><input id="sn" type="text" maxlength="80" required value="${esc(s.nombre)}">
-      <label for="sd">Descripción <span class="ayuda">(se muestra debajo del título)</span></label><textarea id="sd" maxlength="600" style="min-height:70px">${esc(s.descripcion)}</textarea>
-      <label>Visibilidad</label>
-      <label class="chk"><input type="radio" name="sv" value="publica"${s.visibilidad === "publica" ? " checked" : ""}> Pública: sale en meuami.org/lerma</label>
-      <label class="chk"><input type="radio" name="sv" value="interna"${s.visibilidad === "interna" ? " checked" : ""}> Interna: solo cuentas con permiso</label>
+      <label for="sd">Descripción <span class="opc">(sale debajo del título)</span></label><textarea id="sd" maxlength="600" style="min-height:70px">${esc(s.descripcion)}</textarea>
+      <label>Visibilidad</label><div class="opciones">
+        <label class="opcion"><input type="radio" name="sv" value="publica"${s.visibilidad === "publica" ? " checked" : ""}><span><b>Pública</b><small>Sale en meuami.org/lerma.</small></span></label>
+        <label class="opcion"><input type="radio" name="sv" value="interna"${s.visibilidad === "interna" ? " checked" : ""}><span><b>Interna</b><small>Solo cuentas con permiso. Nunca sale.</small></span></label></div>
+      <label>Cómo se muestra</label><div class="opciones">${Object.entries(FORMATOS).map(([k, [t, dd]]) => `<label class="opcion"><input type="radio" name="sf" value="${k}"${(s.formato || "lista") === k ? " checked" : ""}><span><b>${t}</b><small>${dd}</small></span></label>`).join("")}</div>
       <div class="fila"><div><label for="st">Tipos de entrada</label><input id="st" type="text" value="${esc((s.tipos || []).join(", "))}" placeholder="Minuta, Oficio, Acuerdo">
-      <p class="ayuda">Separados por comas. Sirven de filtro en la página pública. Vacío = tipo libre.</p></div>
-      <div><label for="so">Orden</label><input id="so" type="number" min="0" max="999" value="${esc(s.orden)}"></div></div>
-      <div class="acciones"><button type="submit">${nueva ? "Crear sección" : "Guardar"}</button><button type="button" class="sec" id="b-sc">Cancelar</button></div></form>`;
-    const f = $("#f-sec"); $("#sn", f).focus();
-    $("#b-sc").onclick = () => { caja.innerHTML = ""; };
-    f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
-      const vis = $("input[name=sv]:checked", f).value;
-      if (!nueva && s.visibilidad === "interna" && vis === "publica" && !confirm(`Todo lo que hay en «${s.nombre}» (${s.n} entradas) pasará a verse en la página pública. ¿Seguir?`)) return;
-      const c = { nombre: $("#sn", f).value.trim(), descripcion: $("#sd", f).value.trim(), visibilidad: vis, tipos: $("#st", f).value };
-      if ($("#so", f).value !== "") c.orden = $("#so", f).value;
-      if (nueva) await api("/api/secciones", { cuerpo: c }); else await api("/api/secciones/editar", { cuerpo: { id: s.id, ...c } });
-      aviso(nueva ? "Sección creada. Ahora da permisos en «Cuentas y permisos»." : "Sección guardada.");
-      await cargar({ tipo: "secciones" });
-    }); };
+        <p class="ayuda">Separados por comas. Sirven de filtro en la página. Vacío = tipo libre.</p></div>
+        <div><label for="so">Orden</label><input id="so" type="number" min="0" max="999" value="${esc(s.orden)}"><p class="ayuda">Menor número, más arriba.</p></div></div>
+      <div class="pie-dlg"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button type="submit" class="btn">${nueva ? "Crear sección" : "Guardar"}</button></div></form>`, (f) => {
+      f.onsubmit = (ev) => { ev.preventDefault(); enviar(f, async () => {
+        const vis = $("input[name=sv]:checked", f).value;
+        if (!nueva && s.visibilidad === "interna" && vis === "publica" && !confirm(`Todo lo que hay en «${s.nombre}» (${s.n} entradas) pasará a verse en la página pública. ¿Seguir?`)) return;
+        const c = { nombre: $("#sn", f).value.trim(), descripcion: $("#sd", f).value.trim(), visibilidad: vis, formato: $("input[name=sf]:checked", f).value, tipos: $("#st", f).value };
+        if ($("#so", f).value !== "") c.orden = $("#so", f).value;
+        if (nueva) await api("/api/secciones", { cuerpo: c }); else await api("/api/secciones/editar", { cuerpo: { id: s.id, ...c } });
+        aviso(nueva ? "Sección creada. Da permisos en «Cuentas y permisos»." : "Sección guardada.");
+        dlg.close(); await cargar({ tipo: "secciones" });
+      }); };
+    });
   }
 
   /* ---------- Administración: cuentas y permisos ---------- */
@@ -390,7 +605,7 @@
           k === "ver" && pub ? '<td class="c"><span class="ayuda">todos</span></td>'
           : `<td class="c"><input type="checkbox" name="${nombre}" data-s="${esc(s.id)}" data-k="${k}" aria-label="${esc(t + " en " + s.nombre)}"${p[k] ? " checked" : ""}></td>`).join("")}</tr>`; }).join("")}
       </tbody></table></div>
-      <p class="ayuda"><b>Subir y publicar</b>: crear entradas y adjuntar archivos; también editar y borrar las propias. En secciones públicas lo subido se publica de inmediato. <b>Editar ajenas</b> y <b>Borrar ajenas</b>: sobre lo que subieron otras cuentas. Quien puede subir, editar o borrar, también puede ver.</p>`;
+      <p class="ayuda"><b>Subir y publicar</b>: crear entradas y adjuntar archivos; también editar, fijar y borrar las propias. <b>Editar ajenas</b> y <b>Borrar ajenas</b>: sobre lo que subieron otras cuentas. Quien puede subir, editar o borrar, también puede ver.</p>`;
   }
   function leerPermisos(raiz, nombre, secs) {
     const out = {};
@@ -400,20 +615,20 @@
   }
   const enlaceInvitacion = (t) => location.origin + location.pathname + "#invitacion=" + t;
   function mostrarEnlace(caja, t, texto) {
-    caja.innerHTML = `<div class="nota"><b>${texto}</b> Sirve una sola vez y caduca en 72 horas. Mándalo por un canal privado a la persona, no en un grupo.
-      <div class="enlace"><input type="text" readonly value="${esc(enlaceInvitacion(t))}" aria-label="Enlace"><button type="button" class="chico">Copiar</button></div></div>`;
+    caja.innerHTML = `<div class="nota" style="margin-top:14px"><b>${texto}</b> Sirve una sola vez y caduca en 72 horas. Mándalo por un canal privado, no en un grupo.
+      <div class="enlace"><input type="text" readonly value="${esc(enlaceInvitacion(t))}" aria-label="Enlace"><button type="button" class="btn chico">Copiar</button></div></div>`;
     const inp = $("input", caja); inp.select();
-    $("button", caja).onclick = async () => { try { await navigator.clipboard.writeText(inp.value); aviso("Enlace copiado."); } catch (e) { inp.select(); document.execCommand("copy"); aviso("Enlace copiado."); } };
+    $("button", caja).onclick = async () => { try { await navigator.clipboard.writeText(inp.value); } catch (e) { inp.select(); document.execCommand("copy"); } aviso("Enlace copiado."); };
   }
 
   async function vistaCuentas(cont) {
     const [personas, secs] = await Promise.all([api("/api/personas"), api("/api/secciones")]);
-    cont.innerHTML = `<h1>Cuentas y permisos</h1>
-      <p class="lede">Nadie se registra solo: cada cuenta se crea con un enlace de invitación. Los permisos se dan sección por sección.</p>
-      <form class="caja" id="f-inv"><h2>Invitar a alguien</h2>
+    cont.innerHTML = `<div class="cabeza"><div><h1>Cuentas y permisos</h1>
+      <p class="lede">Nadie se registra solo: cada cuenta se crea con un enlace de invitación. Los permisos se dan sección por sección.</p></div></div>
+      <form class="caja acento" id="f-inv"><h2>Invitar a alguien</h2>
         ${rejillaPermisos(secs, {}, "ni")}
-        <label class="chk"><input type="checkbox" id="ni-admin"> Dar también administración (podrá crear secciones, invitar y cambiar permisos)</label>
-        <div class="acciones"><button type="submit">Crear enlace de invitación</button></div><div id="ni-enlace"></div></form>
+        <label class="chk"><input type="checkbox" id="ni-admin"> Dar también administración (secciones, cuentas, permisos y portada)</label>
+        <div class="acciones"><button type="submit" class="btn">Crear enlace de invitación</button></div><div id="ni-enlace"></div></form>
       <div class="caja"><h2>Cuentas (${personas.length})</h2><div id="personas"></div></div>`;
     const fi = $("#f-inv");
     fi.onsubmit = (ev) => { ev.preventDefault(); enviar(fi, async () => {
@@ -421,12 +636,12 @@
       mostrarEnlace($("#ni-enlace"), r.invitacion, "Enlace de invitación listo.");
     }); };
     $("#personas").innerHTML = personas.map((p) => `<div class="persona" data-id="${esc(p.id)}">
-      <div class="cabeza"><div><span class="n">${esc(p.alias)}</span> <span class="u">@${esc(p.usuario)}</span>
-        ${p.admin ? ' <span class="et mor">administración</span>' : ""}${p.con_codigo ? ' <span class="et">con código</span>' : ""}${p.activa ? "" : ' <span class="et gris">desactivada</span>'}${p.id === yo.id ? ' <span class="et gris">tú</span>' : ""}</div>
-        <div class="acciones" style="margin:0">${p.admin ? "" : '<button type="button" class="sec chico" data-acc="permisos">Permisos</button>'}
-          ${p.id === yo.id ? "" : `<button type="button" class="sec chico" data-acc="admin">${p.admin ? "Quitar administración" : "Dar administración"}</button>
-          <button type="button" class="sec chico" data-acc="restablecer">Enlace de contraseña</button>
-          <button type="button" class="${p.activa ? "peligro" : "sec"} chico" data-acc="activa">${p.activa ? "Desactivar" : "Reactivar"}</button>`}</div></div>
+      <div class="cabeza" style="margin:0"><div><span class="n">${esc(p.alias)}</span> <span class="u">@${esc(p.usuario)}</span>
+        ${p.admin ? ' <span class="et mag">administración</span>' : ""}${p.con_codigo ? ' <span class="et">con código</span>' : ""}${p.activa ? "" : ' <span class="et gris">desactivada</span>'}${p.id === yo.id ? ' <span class="et gris">tú</span>' : ""}</div>
+        <div class="acciones" style="margin:0">${p.admin ? "" : '<button type="button" class="btn sec chico" data-acc="permisos">Permisos</button>'}
+          ${p.id === yo.id ? "" : `<button type="button" class="btn fantasma chico" data-acc="admin">${p.admin ? "Quitar administración" : "Dar administración"}</button>
+          <button type="button" class="btn fantasma chico" data-acc="restablecer">Enlace de contraseña</button>
+          <button type="button" class="btn ${p.activa ? "peligro" : "sec"} chico" data-acc="activa">${p.activa ? "Desactivar" : "Reactivar"}</button>`}</div></div>
       ${p.admin ? "" : `<p class="ayuda">${resumenPermisos(p.permisos, secs)}</p>`}
       <div class="sub"></div></div>`).join("");
     $("#personas").onclick = async (ev) => {
@@ -434,12 +649,12 @@
       const div = b.closest(".persona"); const p = personas.find((x) => x.id === div.dataset.id); const sub = $(".sub", div);
       try {
         if (b.dataset.acc === "permisos") {
-          sub.innerHTML = `<form class="caja" style="box-shadow:none;background:var(--paper);margin:10px 0 0">${rejillaPermisos(secs, p.permisos, "pp-" + p.id)}
-            <div class="acciones"><button type="submit">Guardar permisos</button><button type="button" class="sec" data-c>Cancelar</button></div></form>`;
-          const f = $("form", sub); $("[data-c]", f).onclick = () => { sub.innerHTML = ""; };
-          f.onsubmit = (e2) => { e2.preventDefault(); enviar(f, async () => { await api("/api/personas/editar", { cuerpo: { id: p.id, permisos: leerPermisos(f, "pp-" + p.id, secs) } }); aviso("Permisos guardados."); ir(vista); }); };
+          abrirDialogo(`<form id="f-perm">${cabDlg("Permisos de " + esc(p.alias))}${rejillaPermisos(secs, p.permisos, "pp")}
+            <div class="pie-dlg"><button type="button" class="btn sec" data-cerrar>Cancelar</button><button type="submit" class="btn">Guardar permisos</button></div></form>`, (f) => {
+            f.onsubmit = (e2) => { e2.preventDefault(); enviar(f, async () => { await api("/api/personas/editar", { cuerpo: { id: p.id, permisos: leerPermisos(f, "pp", secs) } }); aviso("Permisos guardados."); dlg.close(); ir(vista); }); };
+          });
         } else if (b.dataset.acc === "admin") {
-          if (!confirm(p.admin ? `¿Quitar la administración a ${p.alias}?` : `¿Dar administración a ${p.alias}? Podrá invitar, crear secciones y cambiar permisos de todas las cuentas.`)) return;
+          if (!confirm(p.admin ? `¿Quitar la administración a ${p.alias}?` : `¿Dar administración a ${p.alias}? Podrá invitar, crear secciones, cambiar la portada y los permisos de todas las cuentas.`)) return;
           await api("/api/personas/editar", { cuerpo: { id: p.id, admin: !p.admin } }); aviso("Listo."); ir(vista);
         } else if (b.dataset.acc === "activa") {
           if (p.activa && !confirm(`¿Desactivar la cuenta de ${p.alias}? Se cierra su sesión y ya no podrá entrar. Lo que subió se queda.`)) return;
@@ -459,10 +674,13 @@
 
   async function vistaHistorial(cont) {
     const h = await api("/api/historial");
-    cont.innerHTML = `<h1>Historial</h1><p class="lede">Los últimos 300 cambios: quién hizo qué y cuándo. Solo lo ve la administración.</p>
-      <div class="caja desplaza"><table class="tabla"><thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead><tbody>
-      ${h.map((x) => `<tr><td style="white-space:nowrap">${cuando(x.creado)}</td><td>${esc(x.autor || "—")}</td><td>${esc(x.accion)}</td><td>${esc(x.detalle)}</td></tr>`).join("") || '<tr><td colspan="4">Sin cambios todavía.</td></tr>'}
-      </tbody></table></div>`;
+    cont.innerHTML = `<div class="cabeza"><div><h1>Historial</h1><p class="lede">Los últimos 300 cambios: quién hizo qué y cuándo. Solo lo ve la administración.</p></div></div>
+      <div class="herr"><input type="search" id="hf" placeholder="Filtrar historial…" aria-label="Filtrar historial"></div>
+      <div class="caja desplaza"><table class="tabla"><thead><tr><th>Cuándo</th><th>Quién</th><th>Qué</th><th>Detalle</th></tr></thead><tbody id="hb"></tbody></table></div>`;
+    const pintar = (q) => { const w = norm(q).split(/\s+/).filter(Boolean);
+      const l = h.filter((x) => { const t = norm([x.autor, x.accion, x.detalle].join(" ")); return w.every((p) => t.includes(p)); });
+      $("#hb").innerHTML = l.map((x) => `<tr><td style="white-space:nowrap">${cuando(x.creado)}</td><td>${esc(x.autor || "—")}</td><td>${esc(x.accion)}</td><td>${esc(x.detalle)}</td></tr>`).join("") || '<tr><td colspan="4">Nada que mostrar.</td></tr>'; };
+    pintar(""); $("#hf").oninput = (e) => pintar(e.target.value);
   }
 
   /* ---------- Mi cuenta ---------- */
@@ -474,18 +692,18 @@
   }
 
   async function vistaCuenta(cont) {
-    cont.innerHTML = `<h1>Mi cuenta</h1><p class="lede">${esc(yo.alias)} · usuario <b>${esc(yo.usuario)}</b></p>
+    cont.innerHTML = `<div class="cabeza"><div><h1>Mi cuenta</h1><p class="lede">${esc(yo.alias)} · usuario <b>${esc(yo.usuario)}</b>${yo.admin ? ' · <span class="et mag">administración</span>' : ""}</p></div></div>
+      <div class="caja acento" id="c-cod"><h2>App de códigos</h2>
+        ${yo.con_codigo ? `<p>Está <b>activada</b>: al entrar se pide tu contraseña y un código de 6 dígitos.</p>
+          <form id="f-qcod"><label for="qc">Tu contraseña, para quitarla</label><input id="qc" type="password" autocomplete="current-password" required>
+          <div class="acciones"><button type="submit" class="btn peligro">Quitar la app de códigos</button></div></form>`
+        : `<p>Con la app activada, aunque alguien sepa tu contraseña no puede entrar sin tu teléfono. Sirve Aegis, 2FAS, Google o Microsoft Authenticator.</p>
+          <div class="acciones"><button type="button" class="btn" id="b-acod">Activar</button></div><div id="acod"></div>`}</div>
       <form class="caja" id="f-clave"><h2>Cambiar contraseña</h2>
         <label for="ca">Contraseña actual</label><input id="ca" type="password" autocomplete="current-password" required>
         ${campoClaves()}
         ${yo.con_codigo ? '<label for="cc">Código de la app</label><input id="cc" type="text" inputmode="numeric" maxlength="6" required>' : ""}
-        <div class="acciones"><button type="submit">Cambiar contraseña</button></div></form>
-      <div class="caja" id="c-cod"><h2>App de códigos (segundo paso)</h2>
-        ${yo.con_codigo ? `<p>Está <b>activada</b>: al entrar se pide tu contraseña y un código de 6 dígitos.</p>
-          <form id="f-qcod"><label for="qc">Tu contraseña, para quitarla</label><input id="qc" type="password" autocomplete="current-password" required>
-          <div class="acciones"><button type="submit" class="peligro">Quitar la app de códigos</button></div></form>`
-        : `<p>Con la app activada, aunque alguien sepa tu contraseña no puede entrar sin tu teléfono. Sirve cualquier app de autenticación (Google Authenticator, Microsoft Authenticator, Aegis, 2FAS…).</p>
-          <div class="acciones"><button type="button" id="b-acod">Activar</button></div><div id="acod"></div>`}</div>`;
+        <div class="acciones"><button type="submit" class="btn">Cambiar contraseña</button></div></form>`;
     const fc = $("#f-clave");
     fc.onsubmit = (ev) => { ev.preventDefault(); enviar(fc, async () => {
       const nueva = leerClaves(fc);
@@ -511,8 +729,8 @@
             <p>1. En tu app, agrega una cuenta escaneando este código${qr ? "" : " (no se pudo dibujar: usa la clave)"}:</p>
             ${qr ? `<div class="qr">${qr}</div>` : ""}
             <p class="ayuda">O escribe esta clave a mano: <span class="secreto">${esc(r.secreto.replace(/(.{4})/g, "$1 ").trim())}</span></p>
-            <label for="ac">2. Escribe el código de 6 dígitos que muestra la app</label><input id="ac" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code">
-            <div class="acciones"><button type="submit">Confirmar y activar</button></div></form>`;
+            <label for="ac">2. Escribe el código de 6 dígitos que muestra la app</label><input id="ac" type="text" inputmode="numeric" maxlength="6" required autocomplete="one-time-code" style="max-width:200px">
+            <div class="acciones"><button type="submit" class="btn">Confirmar y activar</button></div></form>`;
           $("#b-acod").hidden = true;
           const fa = $("#f-acod"); $("#ac", fa).focus();
           fa.onsubmit = (ev) => { ev.preventDefault(); enviar(fa, async () => {

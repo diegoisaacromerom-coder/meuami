@@ -67,7 +67,8 @@ ok((await entrar("admin.lerma", ADMIN_CLAVE, act.j.secreto)).j.ficha, "entra con
 
 console.log("Secciones");
 let secs = (await api("/api/secciones", { ficha: admin.ficha })).j;
-ok(secs.length === 2 && secs.every((s) => s.visibilidad === "publica"), "arranca con Comunicados y Documentos públicos");
+ok(secs.length === 3 && secs.every((s) => s.visibilidad === "publica"), "arranca con Agenda, Comunicados y Documentos públicos");
+ok(secs.find((s) => s.id === "agenda").formato === "agenda" && secs.find((s) => s.id === "comunicados").formato === "tarjetas", "cada sección inicial trae su formato");
 const si = await api("/api/secciones", { cuerpo: { nombre: "Actas internas de la asamblea", visibilidad: "interna", tipos: ["Acta", "Nota"] }, ficha: admin.ficha });
 ok(si.s === 200 && si.j.id === "actas-internas-de-la-asamblea", "crea una sección interna");
 const INT = si.j.id;
@@ -149,6 +150,52 @@ const nr = await cuentaPorInvitacion(rs.j.invitacion, "", "", "contrasena-nueva-
 ok(nr.ficha && (await entrar("prensa.uno", "contrasena-nueva-9")).j.ficha, "con el enlace pone contraseña nueva y la cuenta vuelve a entrar");
 const hist = (await api("/api/historial", { ficha: admin.ficha })).j;
 ok(hist.length > 5 && hist.some((h) => h.accion === "entrada borrada"), "queda historial de cambios");
+
+console.log("Agenda, fijar y enlaces");
+ok((await api("/api/entradas", { cuerpo: { seccion: "agenda", titulo: "Asamblea", fecha: "2027-01-08", hora: "25:00" }, ficha: admin.ficha })).s === 400, "hora inválida se rechaza");
+ok((await api("/api/entradas", { cuerpo: { seccion: "agenda", titulo: "Asamblea", enlace: "http://inseguro" }, ficha: admin.ficha })).s === 400, "enlace sin https se rechaza");
+const ev = await api("/api/entradas", { cuerpo: { seccion: "agenda", titulo: "Asamblea general", tipo: "Asamblea", fecha: "2027-01-08", hora: "16:30", lugar: "Explanada", enlace: "https://example.org/mapa" }, ficha: admin.ficha });
+ok(ev.s === 200, "crea un evento con fecha, hora, lugar y enlace");
+const viejo = await api("/api/entradas", { cuerpo: { seccion: "documentos", titulo: "Documento viejo fijado", fecha: "2026-11-01" }, ficha: admin.ficha });
+await api("/api/entradas", { cuerpo: { seccion: "documentos", titulo: "Documento nuevo", fecha: "2027-01-01" }, ficha: admin.ficha });
+ok((await api("/api/entradas/editar", { cuerpo: { id: viejo.j.id, fijada: true }, ficha: admin.ficha })).s === 200, "fija una entrada");
+pub = (await api("/api/publico")).j;
+const docsP = pub.secciones.find((s) => s.id === "documentos").entradas;
+ok(docsP[0].titulo === "Documento viejo fijado" && docsP[0].fijada === true, "la fijada sale primero aunque sea más vieja");
+const evP = pub.secciones.find((s) => s.id === "agenda");
+ok(evP.formato === "agenda" && evP.entradas[0].hora === "16:30" && evP.entradas[0].lugar === "Explanada", "la agenda pública trae hora y lugar");
+
+console.log("Aviso destacado");
+ok((await api("/api/aviso", { cuerpo: { texto: "X" }, ficha: dos.ficha })).s === 403, "solo la administración pone avisos");
+ok((await api("/api/aviso", { cuerpo: { texto: "Asamblea hoy a las 16:30", tono: "urgente", enlace: "https://example.org", boton: "Ver", hasta: "2099-01-01" }, ficha: admin.ficha })).s === 200, "la administración pone un aviso");
+ok((await api("/api/publico")).j.aviso.texto === "Asamblea hoy a las 16:30", "el aviso sale en lo público");
+await api("/api/aviso", { cuerpo: { texto: "Viejo", hasta: "2020-01-01" }, ficha: admin.ficha });
+ok((await api("/api/publico")).j.aviso === null, "un aviso vencido ya no sale");
+await api("/api/aviso", { cuerpo: { texto: "" }, ficha: admin.ficha });
+ok((await api("/api/publico")).j.aviso === null, "el aviso se quita");
+
+console.log("Carrusel");
+ok((await api("/api/diapositivas", { cuerpo: { alt: "x", imagen: "hero.jpg" }, ficha: dos.ficha })).s === 403, "solo la administración cambia el carrusel");
+ok((await api("/api/diapositivas", { cuerpo: { imagen: "../secreto.png", alt: "x" }, ficha: admin.ficha })).s === 400, "no acepta rutas fuera de /lerma/");
+ok((await api("/api/diapositivas", { cuerpo: { imagen: "hero.jpg" }, ficha: admin.ficha })).s === 400, "exige texto alternativo");
+const d1 = await api("/api/diapositivas", { cuerpo: { tipo: "foto", imagen: "hero.jpg", alt: "Edificio de Lerma", titulo: "Lerma" }, ficha: admin.ficha });
+const d2 = await api("/api/diapositivas", { cuerpo: { tipo: "logo", alt: "Cartel", enlace: "https://example.org", boton: "Ir", color: "azul" }, ficha: admin.ficha });
+ok(d1.s === 200 && d2.s === 200, "crea dos diapositivas");
+ok((await api("/api/publico")).j.carrusel.length === 1, "una diapositiva sin imagen todavía no sale");
+const png = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
+ok((await api(`/api/diapositivas/imagen?id=${d2.j.id}&nombre=cartel.gif`, { crudo: png, ficha: admin.ficha })).s === 415, "la imagen del carrusel debe ser PNG, JPG o WEBP");
+ok((await api(`/api/diapositivas/imagen?id=${d2.j.id}&nombre=cartel.png`, { crudo: png, ficha: admin.ficha })).s === 200, "sube la imagen de una diapositiva");
+let car = (await api("/api/publico")).j.carrusel;
+ok(car.length === 2 && car[1].subida && car[1].color === "azul", "ya salen las dos, en orden");
+ok((await fetch(BASE + "/imagen/" + d2.j.id)).headers.get("content-type") === "image/png", "la imagen subida se sirve en público");
+ok((await api("/api/diapositivas/orden", { cuerpo: { ids: [d2.j.id, d1.j.id] }, ficha: admin.ficha })).s === 200, "reordena el carrusel");
+ok((await api("/api/publico")).j.carrusel[0].id === d2.j.id, "el orden nuevo se respeta");
+await api("/api/diapositivas/editar", { cuerpo: { id: d1.j.id, activa: false }, ficha: admin.ficha });
+ok((await api("/api/publico")).j.carrusel.length === 1, "una diapositiva pausada no sale");
+ok((await api("/api/diapositivas/borrar", { cuerpo: { id: d2.j.id }, ficha: admin.ficha })).s === 200, "borra una diapositiva");
+ok((await fetch(BASE + "/imagen/" + d2.j.id)).status === 404, "y su imagen deja de servirse");
+const ini = await api("/api/inicio", { ficha: admin.ficha });
+ok(ini.j.yo.admin && ini.j.secciones.length >= 3, "una sola llamada trae la cuenta y sus secciones");
 
 console.log("Frenos");
 for (let i = 0; i < 8; i++) await entrar("lectura.dos", "mala");

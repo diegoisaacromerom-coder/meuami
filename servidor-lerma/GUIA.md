@@ -91,7 +91,7 @@ cd servidor-lerma
 npm install
 cp .dev.vars.example .dev.vars      # secretos de prueba
 npm run local                        # servidor en http://localhost:8788
-npm run prueba                       # 59 pruebas contra ese servidor (base vacía)
+npm run prueba                       # 86 pruebas contra ese servidor (base vacía)
 ```
 
 Para probar el panel contra el servidor local, sirve la raíz del repositorio con `python3 -m http.server 8090`, pon `SERVIDOR: "http://localhost:8788"` en `lerma/config.js` (sin subir ese cambio) y abre `http://localhost:8090/lerma/panel/#instalar`.

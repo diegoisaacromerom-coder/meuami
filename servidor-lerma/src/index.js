@@ -34,21 +34,57 @@ const ESQUEMA = [
   "CREATE TABLE IF NOT EXISTS archivos ( id TEXT PRIMARY KEY, entrada TEXT NOT NULL, nombre TEXT NOT NULL, llave TEXT NOT NULL, mime TEXT NOT NULL, tamano INTEGER NOT NULL DEFAULT 0, subido_por TEXT NOT NULL, creado TEXT NOT NULL )",
   "CREATE INDEX IF NOT EXISTS idx_archivos_entrada ON archivos (entrada)",
   "CREATE TABLE IF NOT EXISTS historial ( id INTEGER PRIMARY KEY AUTOINCREMENT, accion TEXT NOT NULL, detalle TEXT NOT NULL DEFAULT '', autor TEXT NOT NULL, creado TEXT NOT NULL )",
-  // Las dos secciones con que arranca el sitio. Después se cambian desde el panel.
-  "INSERT OR IGNORE INTO secciones (id, nombre, descripcion, visibilidad, tipos, orden, creada) VALUES " +
-  "('comunicados','Comunicados','Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma.','publica','[\"Comunicado de asamblea\",\"Pronunciamiento\",\"Comunicado institucional\",\"Aviso\"]',1,datetime('now'))," +
-  "('documentos','Documentos y minutas','Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.','publica','[\"Minuta\",\"Oficio\",\"Acuerdo\",\"Pliego\",\"Documento\"]',2,datetime('now'))",
+  "CREATE TABLE IF NOT EXISTS ajustes ( clave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '' )",
+  "CREATE TABLE IF NOT EXISTS diapositivas ( id TEXT PRIMARY KEY, tipo TEXT NOT NULL DEFAULT 'logo' CHECK (tipo IN ('logo','foto')), orden INTEGER NOT NULL DEFAULT 0, activa INTEGER NOT NULL DEFAULT 1, imagen TEXT NOT NULL DEFAULT '', llave TEXT NOT NULL DEFAULT '', mime TEXT NOT NULL DEFAULT '', alt TEXT NOT NULL DEFAULT '', titulo TEXT NOT NULL DEFAULT '', texto TEXT NOT NULL DEFAULT '', etiqueta TEXT NOT NULL DEFAULT '', enlace TEXT NOT NULL DEFAULT '', boton TEXT NOT NULL DEFAULT '', color TEXT NOT NULL DEFAULT 'magenta', creada TEXT NOT NULL, creada_por TEXT NOT NULL DEFAULT '' )",
 ];
+
+// Columnas que se agregaron después. SQLite no tiene "ADD COLUMN IF NOT EXISTS":
+// se intentan una por una y se ignora el aviso de columna repetida.
+const MIGRACIONES = [
+  "ALTER TABLE secciones ADD COLUMN formato TEXT NOT NULL DEFAULT 'lista'",
+  "ALTER TABLE entradas ADD COLUMN fijada INTEGER NOT NULL DEFAULT 0",
+  "ALTER TABLE entradas ADD COLUMN enlace TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE entradas ADD COLUMN hora TEXT NOT NULL DEFAULT ''",
+  "ALTER TABLE entradas ADD COLUMN lugar TEXT NOT NULL DEFAULT ''",
+];
+
+// Contenido inicial, una sola vez por base: si después se borra una sección, no vuelve.
+const SEMILLAS = [
+  [
+    "INSERT OR IGNORE INTO secciones (id, nombre, descripcion, visibilidad, tipos, orden, creada) VALUES " +
+    "('comunicados','Comunicados','Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma.','publica','[\"Comunicado de asamblea\",\"Pronunciamiento\",\"Comunicado institucional\",\"Aviso\"]',1,datetime('now'))," +
+    "('documentos','Documentos y minutas','Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.','publica','[\"Minuta\",\"Oficio\",\"Acuerdo\",\"Pliego\",\"Documento\"]',2,datetime('now'))",
+  ],
+  [
+    "UPDATE secciones SET formato = 'tarjetas' WHERE id = 'comunicados' AND formato = 'lista'",
+    "INSERT OR IGNORE INTO secciones (id, nombre, descripcion, visibilidad, tipos, orden, formato, creada) VALUES " +
+    "('agenda','Agenda','Asambleas, mesas de diálogo y actividades, con fecha, hora y lugar.','publica','[\"Asamblea\",\"Mesa de diálogo\",\"Actividad\"]',0,'agenda',datetime('now'))",
+  ],
+];
+
 let baseLista = false;
 async function prepararBase(env) {
   if (baseLista) return;
   await env.DB.batch(ESQUEMA.map((q) => env.DB.prepare(q)));
+  for (const q of MIGRACIONES) {
+    try { await env.DB.prepare(q).run(); }
+    catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+  }
+  const v = await env.DB.prepare("SELECT valor FROM ajustes WHERE clave = 'semilla'").first();
+  for (let i = Number(v ? v.valor : 0); i < SEMILLAS.length; i++) {
+    await env.DB.batch([...SEMILLAS[i].map((q) => env.DB.prepare(q)),
+      env.DB.prepare("INSERT INTO ajustes (clave, valor) VALUES ('semilla', ?1) ON CONFLICT(clave) DO UPDATE SET valor = ?1").bind(String(i + 1))]);
+  }
   baseLista = true;
 }
 
 /* ---------- Valores permitidos ---------- */
 
 const PERMISOS = ["ver", "subir", "editar", "borrar"];
+const FORMATOS = ["tarjetas", "lista", "agenda"];
+const COLORES = ["magenta", "azul", "morado", "verde", "naranja", "rojo"];
+const TIPO_DIAPO = ["logo", "foto"];
+const IMAGEN = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" };
 const VISIBILIDAD = ["publica", "interna"];
 const MIME = {
   pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif",
@@ -392,14 +428,16 @@ async function salir(pet, env) {
 /* ---------- Lo público: lo que lee meuami.org/lerma sin cuenta ---------- */
 
 async function publico(pet, env) {
-  const secs = (await env.DB.prepare("SELECT id, nombre, descripcion, tipos FROM secciones WHERE visibilidad = 'publica' ORDER BY orden, nombre").all()).results;
-  const ents = (await env.DB.prepare("SELECT e.id, e.seccion, e.tipo, e.titulo, e.fecha, e.de, e.texto FROM entradas e JOIN secciones s ON s.id = e.seccion WHERE s.visibilidad = 'publica' AND e.visible = 1 ORDER BY e.fecha DESC, e.creada DESC LIMIT 2000").all()).results;
+  const secs = (await env.DB.prepare("SELECT id, nombre, descripcion, tipos, formato FROM secciones WHERE visibilidad = 'publica' ORDER BY orden, nombre").all()).results;
+  const ents = (await env.DB.prepare("SELECT e.id, e.seccion, e.tipo, e.titulo, e.fecha, e.hora, e.lugar, e.de, e.texto, e.enlace, e.fijada FROM entradas e JOIN secciones s ON s.id = e.seccion WHERE s.visibilidad = 'publica' AND e.visible = 1 ORDER BY e.fijada DESC, e.fecha DESC, e.hora DESC, e.creada DESC LIMIT 2000").all()).results;
   const arch = (await env.DB.prepare("SELECT a.id, a.entrada, a.nombre, a.mime, a.tamano FROM archivos a JOIN entradas e ON e.id = a.entrada JOIN secciones s ON s.id = e.seccion WHERE s.visibilidad = 'publica' AND e.visible = 1 ORDER BY a.creado").all()).results;
   const porEntrada = {};
   for (const a of arch) (porEntrada[a.entrada] ||= []).push({ id: a.id, nombre: a.nombre, mime: a.mime, tamano: a.tamano });
   return {
-    secciones: secs.map((s) => ({ id: s.id, nombre: s.nombre, descripcion: s.descripcion, tipos: JSON.parse(s.tipos || "[]"),
-      entradas: ents.filter((e) => e.seccion === s.id).map((e) => ({ ...e, archivos: porEntrada[e.id] || [] })) })),
+    aviso: await avisoVigente(env),
+    carrusel: await diapositivasPublicas(env),
+    secciones: secs.map((s) => ({ id: s.id, nombre: s.nombre, descripcion: s.descripcion, formato: s.formato, tipos: JSON.parse(s.tipos || "[]"),
+      entradas: ents.filter((e) => e.seccion === s.id).map((e) => ({ ...e, fijada: !!e.fijada, archivos: porEntrada[e.id] || [] })) })),
     generado: ahora(),
   };
 }
@@ -485,6 +523,10 @@ async function codigoQuitar(pet, env, quien) {
   return { ok: true };
 }
 
+async function inicio(pet, env, quien) {
+  return { yo: await yo(pet, env, quien), secciones: await verSecciones(pet, env, quien) };
+}
+
 /* ---------- Secciones ---------- */
 
 async function verSecciones(pet, env, quien) {
@@ -507,6 +549,7 @@ function datosSeccion(c, parcial) {
     s.tipos = JSON.stringify([...new Set(l)]);
   }
   if (c.orden !== undefined) s.orden = Math.max(0, Math.min(999, parseInt(c.orden, 10) || 0));
+  if (!parcial || c.formato !== undefined) s.formato = elegir(c.formato || "lista", FORMATOS, "formato");
   return s;
 }
 
@@ -518,8 +561,8 @@ async function crearSeccion(pet, env, quien) {
   if (!id) falla(400, "El nombre debe tener letras o números.");
   if (await env.DB.prepare("SELECT id FROM secciones WHERE id = ?1").bind(id).first()) id = (id.slice(0, 33) + "-" + alAzarHex(3));
   const orden = s.orden ?? (((await env.DB.prepare("SELECT MAX(orden) AS m FROM secciones").first()).m || 0) + 1);
-  await env.DB.prepare("INSERT INTO secciones (id, nombre, descripcion, visibilidad, tipos, orden, creada, creada_por) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)")
-    .bind(id, s.nombre, s.descripcion || "", s.visibilidad, s.tipos || "[]", orden, ahora(), quien.id).run();
+  await env.DB.prepare("INSERT INTO secciones (id, nombre, descripcion, visibilidad, tipos, orden, formato, creada, creada_por) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9)")
+    .bind(id, s.nombre, s.descripcion || "", s.visibilidad, s.tipos || "[]", orden, s.formato, ahora(), quien.id).run();
   await anotar(env, quien.id, "sección creada", `${s.nombre} (${s.visibilidad})`);
   return { ok: true, id };
 }
@@ -555,7 +598,7 @@ async function borrarSeccion(pet, env, quien) {
 async function verEntradas(pet, env, quien) {
   const s = await seccionDe(env, new URL(pet.url).searchParams.get("seccion"));
   await exigir(env, quien, s, "ver", "No tienes acceso a esta sección.");
-  const ents = (await env.DB.prepare("SELECT e.*, p.alias AS autor_alias FROM entradas e LEFT JOIN personas p ON p.id = e.autor WHERE e.seccion = ?1 ORDER BY e.fecha DESC, e.creada DESC").bind(s.id).all()).results;
+  const ents = (await env.DB.prepare("SELECT e.*, p.alias AS autor_alias FROM entradas e LEFT JOIN personas p ON p.id = e.autor WHERE e.seccion = ?1 ORDER BY e.fijada DESC, e.fecha DESC, e.hora DESC, e.creada DESC").bind(s.id).all()).results;
   const arch = (await env.DB.prepare("SELECT a.id, a.entrada, a.nombre, a.mime, a.tamano, a.creado FROM archivos a JOIN entradas e ON e.id = a.entrada WHERE e.seccion = ?1 ORDER BY a.creado").bind(s.id).all()).results;
   const por = {}; for (const a of arch) (por[a.entrada] ||= []).push(a);
   return ents.map((e) => ({ ...e, archivos: por[e.id] || [] }));
@@ -573,6 +616,13 @@ function datosEntrada(c, s, parcial) {
   if (c.de !== undefined) d.de = texto(c.de, 120);
   if (c.texto !== undefined) d.texto = texto(c.texto, 30000);
   if (c.visible !== undefined) d.visible = c.visible ? 1 : 0;
+  if (c.fijada !== undefined) d.fijada = c.fijada ? 1 : 0;
+  if (c.enlace !== undefined) d.enlace = enlaceSeguro(c.enlace);
+  if (c.lugar !== undefined) d.lugar = texto(c.lugar, 160);
+  if (c.hora !== undefined) {
+    d.hora = texto(c.hora, 5);
+    if (d.hora && !/^([01]\d|2[0-3]):[0-5]\d$/.test(d.hora)) falla(400, "La hora va como HH:MM, por ejemplo 16:30.");
+  }
   return d;
 }
 
@@ -582,8 +632,8 @@ async function crearEntrada(pet, env, quien) {
   await exigir(env, quien, s, "subir", "No tienes permiso para subir en esta sección.");
   const d = datosEntrada(c, s, false);
   const id = nuevoId(), t = ahora();
-  await env.DB.prepare("INSERT INTO entradas (id, seccion, tipo, titulo, fecha, de, texto, visible, autor, creada, actualizada, actualizada_por) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?10,?9)")
-    .bind(id, s.id, d.tipo || "", d.titulo, d.fecha, d.de || "", d.texto || "", d.visible ?? 1, quien.id, t).run();
+  await env.DB.prepare("INSERT INTO entradas (id, seccion, tipo, titulo, fecha, de, texto, visible, autor, creada, actualizada, actualizada_por, fijada, enlace, hora, lugar) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?10,?9,?11,?12,?13,?14)")
+    .bind(id, s.id, d.tipo || "", d.titulo, d.fecha, d.de || "", d.texto || "", d.visible ?? 1, quien.id, t, d.fijada || 0, d.enlace || "", d.hora || "", d.lugar || "").run();
   await anotar(env, quien.id, "entrada creada", `${s.nombre}: ${d.titulo}`);
   return { ok: true, id };
 }
@@ -727,6 +777,158 @@ async function verHistorial(pet, env, quien) {
   return results;
 }
 
+/* ---------- Aviso destacado de la portada (administración) ---------- */
+
+function enlaceSeguro(v) {
+  const u = texto(v, 500);
+  if (!u) return "";
+  if (!/^https:\/\/[^\s"'<>]+$/.test(u)) falla(400, "El enlace debe empezar con https://");
+  return u;
+}
+
+async function avisoVigente(env) {
+  const f = await env.DB.prepare("SELECT valor FROM ajustes WHERE clave = 'aviso'").first();
+  if (!f || !f.valor) return null;
+  let a; try { a = JSON.parse(f.valor); } catch (e) { return null; }
+  if (!a.texto) return null;
+  if (a.hasta && a.hasta < ahora().slice(0, 10)) return null;
+  return a;
+}
+
+async function guardarAviso(pet, env, quien) {
+  exigirAdmin(quien);
+  const c = await cuerpo(pet);
+  const t = texto(c.texto, 300);
+  if (!t) {
+    await env.DB.prepare("DELETE FROM ajustes WHERE clave = 'aviso'").run();
+    await anotar(env, quien.id, "aviso quitado", "");
+    return { ok: true, aviso: null };
+  }
+  const a = { texto: t, enlace: enlaceSeguro(c.enlace), boton: texto(c.boton, 40), tono: elegir(c.tono || "info", ["info", "urgente"], "tono"), hasta: fecha(c.hasta) || "" };
+  await env.DB.prepare("INSERT INTO ajustes (clave, valor) VALUES ('aviso', ?1) ON CONFLICT(clave) DO UPDATE SET valor = ?1").bind(JSON.stringify(a)).run();
+  await anotar(env, quien.id, "aviso publicado", t);
+  return { ok: true, aviso: a };
+}
+
+/* ---------- Carrusel de inicio (administración) ----------
+   Cada diapositiva usa una imagen subida aquí o, si no, una imagen que ya está
+   en la carpeta /lerma/ del sitio (campo imagen, solo el nombre del archivo). */
+
+const imagenDelSitio = (v) => {
+  const n = texto(v, 80);
+  if (n && !/^[a-z0-9][a-z0-9._-]*\.(png|jpe?g|webp)$/i.test(n)) falla(400, "La imagen del sitio debe ser un nombre de archivo de /lerma/, por ejemplo hero.jpg.");
+  return n;
+};
+
+function datosDiapositiva(c, parcial) {
+  const d = {};
+  if (!parcial || c.tipo !== undefined) d.tipo = elegir(c.tipo || "logo", TIPO_DIAPO, "tipo");
+  if (c.imagen !== undefined) d.imagen = imagenDelSitio(c.imagen);
+  if (!parcial || c.alt !== undefined) { d.alt = texto(c.alt, 300); if (!d.alt) falla(400, "Describe la imagen (texto alternativo) para quien no la ve."); }
+  for (const [k, n] of [["titulo", 120], ["texto", 300], ["etiqueta", 60], ["boton", 40]]) if (c[k] !== undefined) d[k] = texto(c[k], n);
+  if (c.enlace !== undefined) d.enlace = enlaceSeguro(c.enlace);
+  if (c.color !== undefined) d.color = elegir(c.color || "magenta", COLORES, "color");
+  if (c.activa !== undefined) d.activa = c.activa ? 1 : 0;
+  return d;
+}
+
+const vistaDiapo = (d) => ({ id: d.id, tipo: d.tipo, orden: d.orden, activa: !!d.activa, imagen: d.llave ? "" : d.imagen, subida: !!d.llave,
+  alt: d.alt, titulo: d.titulo, texto: d.texto, etiqueta: d.etiqueta, enlace: d.enlace, boton: d.boton, color: d.color });
+
+async function diapositivasPublicas(env) {
+  const { results } = await env.DB.prepare("SELECT * FROM diapositivas WHERE activa = 1 AND (llave <> '' OR imagen <> '') ORDER BY orden, creada").all();
+  return results.map((d) => { const v = vistaDiapo(d); delete v.activa; delete v.orden; return v; });
+}
+
+async function verDiapositivas(pet, env, quien) {
+  exigirAdmin(quien);
+  const { results } = await env.DB.prepare("SELECT * FROM diapositivas ORDER BY orden, creada").all();
+  return results.map(vistaDiapo);
+}
+
+async function crearDiapositiva(pet, env, quien) {
+  exigirAdmin(quien);
+  const c = await cuerpo(pet);
+  const d = datosDiapositiva(c, false);
+  const n = (await env.DB.prepare("SELECT COUNT(*) AS n, MAX(orden) AS m FROM diapositivas").first());
+  if (n.n >= 12) falla(409, "El carrusel admite hasta 12 diapositivas.");
+  const id = nuevoId();
+  await env.DB.prepare("INSERT INTO diapositivas (id, tipo, orden, activa, imagen, alt, titulo, texto, etiqueta, enlace, boton, color, creada, creada_por) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14)")
+    .bind(id, d.tipo, (n.m || 0) + 1, d.activa ?? 1, d.imagen || "", d.alt, d.titulo || "", d.texto || "", d.etiqueta || "", d.enlace || "", d.boton || "", d.color || "magenta", ahora(), quien.id).run();
+  await anotar(env, quien.id, "diapositiva creada", d.alt);
+  return { ok: true, id };
+}
+
+async function diapositivaDe(env, id) {
+  const d = await env.DB.prepare("SELECT * FROM diapositivas WHERE id = ?1").bind(texto(id, 64)).first();
+  if (!d) falla(404, "Esa diapositiva no existe.");
+  return d;
+}
+
+async function editarDiapositiva(pet, env, quien) {
+  exigirAdmin(quien);
+  const c = await cuerpo(pet);
+  const antes = await diapositivaDe(env, c.id);
+  const d = datosDiapositiva(c, true);
+  const cols = Object.keys(d); if (!cols.length) falla(400, "Nada que cambiar.");
+  await env.DB.prepare(`UPDATE diapositivas SET ${cols.map((k) => k + " = ?").join(", ")} WHERE id = ?`).bind(...cols.map((k) => d[k]), antes.id).run();
+  // Si ahora apunta a una imagen del sitio, la subida anterior ya no se usa.
+  if (d.imagen && antes.llave) {
+    await env.DB.prepare("UPDATE diapositivas SET llave = '', mime = '' WHERE id = ?1").bind(antes.id).run();
+    await borrarObjeto(env, antes.llave);
+  }
+  await anotar(env, quien.id, "diapositiva editada", d.alt || antes.alt);
+  return { ok: true };
+}
+
+async function borrarDiapositiva(pet, env, quien) {
+  exigirAdmin(quien);
+  const c = await cuerpo(pet);
+  const d = await diapositivaDe(env, c.id);
+  await env.DB.prepare("DELETE FROM diapositivas WHERE id = ?1").bind(d.id).run();
+  if (d.llave) await borrarObjeto(env, d.llave);
+  await anotar(env, quien.id, "diapositiva borrada", d.alt);
+  return { ok: true };
+}
+
+async function ordenarDiapositivas(pet, env, quien) {
+  exigirAdmin(quien);
+  const c = await cuerpo(pet);
+  const ids = Array.isArray(c.ids) ? c.ids.slice(0, 12).map((x) => texto(x, 64)) : [];
+  if (!ids.length) falla(400, "Falta el orden.");
+  await env.DB.batch(ids.map((id, i) => env.DB.prepare("UPDATE diapositivas SET orden = ?2 WHERE id = ?1").bind(id, i + 1)));
+  return { ok: true };
+}
+
+async function subirImagenDiapositiva(pet, env, quien) {
+  exigirAdmin(quien);
+  if (!almacen(env)) falla(501, "El servidor no tiene conectado un almacén de archivos (R2 o KV).");
+  const u = new URL(pet.url).searchParams;
+  const d = await diapositivaDe(env, u.get("id"));
+  const ext = (texto(u.get("nombre"), 160).split(".").pop() || "").toLowerCase();
+  if (!IMAGEN[ext]) falla(415, "La imagen debe ser PNG, JPG o WEBP.");
+  const tope = 8 * 1024 * 1024;
+  if (Number(pet.headers.get("Content-Length") || 0) > tope) falla(413, "La imagen pasa de 8 MB.");
+  const datos = await pet.arrayBuffer();
+  if (!datos.byteLength) falla(400, "La imagen llegó vacía.");
+  if (datos.byteLength > tope) falla(413, "La imagen pasa de 8 MB.");
+  const llave = `carrusel/${d.id}/${nuevoId()}.${ext}`;
+  await guardarObjeto(env, llave, datos, IMAGEN[ext]);
+  await env.DB.prepare("UPDATE diapositivas SET llave = ?2, mime = ?3, imagen = '' WHERE id = ?1").bind(d.id, llave, IMAGEN[ext]).run();
+  if (d.llave) await borrarObjeto(env, d.llave);
+  await anotar(env, quien.id, "imagen de diapositiva subida", d.alt);
+  return { ok: true };
+}
+
+async function imagenDiapositiva(pet, env, id) {
+  const d = await env.DB.prepare("SELECT llave, mime FROM diapositivas WHERE id = ?1 AND llave <> ''").bind(id).first();
+  if (!d) falla(404, "Esa imagen no existe.");
+  const datos = await leerObjeto(env, d.llave);
+  if (!datos) falla(404, "Esa imagen no existe.");
+  return new Response(datos, { headers: { "Content-Type": d.mime, "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff",
+    "Content-Security-Policy": "default-src 'none'; sandbox", "Access-Control-Allow-Origin": "*", "Cross-Origin-Resource-Policy": "cross-origin" } });
+}
+
 /* ---------- Reparto ---------- */
 
 const ABIERTAS = {
@@ -742,6 +944,14 @@ const ABIERTAS = {
 
 const CON_SESION = {
   "GET /api/yo": yo,
+  "GET /api/inicio": inicio,
+  "POST /api/aviso": guardarAviso,
+  "GET /api/diapositivas": verDiapositivas,
+  "POST /api/diapositivas": crearDiapositiva,
+  "POST /api/diapositivas/editar": editarDiapositiva,
+  "POST /api/diapositivas/borrar": borrarDiapositiva,
+  "POST /api/diapositivas/orden": ordenarDiapositivas,
+  "POST /api/diapositivas/imagen": subirImagenDiapositiva,
   "POST /api/clave": cambiarClave,
   "POST /api/codigo/activar": codigoActivar,
   "POST /api/codigo/quitar": codigoQuitar,
@@ -779,6 +989,11 @@ export default {
         const id = u.pathname.slice("/archivo/".length);
         if (!/^[0-9a-f-]{36}$/.test(id)) falla(400, "Enlace no válido.");
         return await archivoPublico(pet, env, id);
+      }
+      if (pet.method === "GET" && u.pathname.startsWith("/imagen/")) {
+        const id = u.pathname.slice("/imagen/".length);
+        if (!/^[0-9a-f-]{36}$/.test(id)) falla(400, "Enlace no válido.");
+        return await imagenDiapositiva(pet, env, id);
       }
       if (pet.method === "GET" && u.pathname.startsWith("/descarga/")) {
         const id = u.pathname.slice("/descarga/".length);

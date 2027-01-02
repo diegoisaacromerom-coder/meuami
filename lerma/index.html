@@ -3,132 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lerma · Comunicados y documentos</title>
-<meta name="description" content="Comunicados, documentos y minutas de Lerma durante el paro estudiantil UAM 2026-2027.">
+<title>Lerma · Agenda, comunicados y documentos</title>
+<meta name="description" content="Agenda, comunicados, documentos y minutas de Lerma durante el paro estudiantil UAM 2026-2027.">
 <link rel="canonical" href="https://meuami.org/lerma/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lerma · Paro estudiantil UAM 2026-2027">
-<meta property="og:description" content="Comunicados, documentos y minutas del paro estudiantil 2026-2027.">
+<meta property="og:description" content="Agenda, comunicados, documentos y minutas del paro estudiantil 2026-2027.">
 <meta property="og:url" content="https://meuami.org/lerma/">
 <meta property="og:image" content="https://meuami.org/lerma/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#3e1248">
+<link rel="icon" type="image/png" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="lerma.css">
 <style>
-/* Colores provisionales de Lerma: se ajustan aquí cuando llegue su identidad gráfica. */
-:root{
-  --mor:#7b2c8f; --mor-hondo:#3e1248; --mor-claro:#f2e8f6; --acento:#a24bb8;
-  --paper:#f7f5f9; --card:#fff; --ink:#1f1724; --muted:#615868; --rule:#e2dbe7;
-  --azc:#d4152b; --cua:#f0821e; --izt:#5da92e; --ler:#9b3bb5; --xoc:#1e73c8;
-  --sombra:0 1px 2px rgba(40,10,50,.05),0 12px 28px -16px rgba(40,10,50,.28);
-  --f:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-*{box-sizing:border-box}
-body{margin:0;font-family:var(--f);color:var(--ink);background:var(--paper);line-height:1.6}
-a{color:var(--mor)}
-.w{max-width:1080px;margin:0 auto;padding:0 22px}
-/* barra superior */
-.top{position:sticky;top:0;z-index:5;background:rgba(247,245,249,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
-.top .w{display:flex;align-items:center;justify-content:space-between;gap:18px;min-height:64px}
-.marca{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--mor-hondo);font-weight:800;font-size:15px;line-height:1.15}
-.marca img{height:40px;width:auto;display:block}
-.marca .ph{width:40px;height:40px;border-radius:10px;background:var(--mor);color:#fff;display:grid;place-items:center;font-size:15px}
-nav{display:flex;gap:6px;flex-wrap:wrap}
-nav a{font-size:14px;font-weight:600;text-decoration:none;color:var(--muted);padding:8px 12px;border-radius:999px}
-nav a:hover,nav a:focus-visible{background:var(--mor-claro);color:var(--mor)}
 /* carrusel de inicio */
-.carrusel{position:relative;overflow:hidden;height:460px;background:var(--mor-hondo)}
+.carrusel{position:relative;overflow:hidden;height:460px;background:#fffdfe}
 .pista{display:flex;height:100%;transition:transform .8s cubic-bezier(.65,.05,.25,1)}
-.diap{flex:0 0 100%;height:100%;position:relative}
-.diap-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-decoration:none;padding:24px 24px 56px;
-  background:radial-gradient(55% 70% at 12% 20%,#fbe3f6 0,transparent 70%),radial-gradient(50% 60% at 92% 85%,#f3dcf8 0,transparent 70%),#fffdfe}
-.diap-logo img{width:min(680px,88%);height:auto;display:block}
-.diap-paro{background:radial-gradient(55% 70% at 10% 15%,#e6ecf6 0,transparent 70%),radial-gradient(50% 60% at 90% 85%,#efe6f5 0,transparent 70%),#fdfdfe}
-.diap-paro img{width:min(760px,88%)}
-.diap-enterate{background:radial-gradient(50% 65% at 10% 20%,#fde6e8 0,transparent 70%),radial-gradient(45% 60% at 92% 80%,#e3eefb 0,transparent 70%),radial-gradient(40% 50% at 60% 5%,#eaf5dd 0,transparent 70%),#fffefd}
-.diap-enterate img{width:min(600px,84%)}
-.diap-enterate .cta{background:#1a6fc9;box-shadow:0 10px 24px -12px rgba(26,111,201,.7)}
-.diap-enterate:hover .cta,.diap-enterate:focus-visible .cta{background:#0f55a0}
-.cta{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--f);color:#fff;background:#b0189e;border-radius:999px;padding:10px 20px;box-shadow:0 10px 24px -12px rgba(176,24,158,.7)}
-.diap-logo:hover .cta,.diap-logo:focus-visible .cta{background:#8b0f7c}
-.diap-logo:focus-visible{outline:3px solid #b0189e;outline-offset:-6px}
+.diap{flex:0 0 100%;height:100%;position:relative;--c:var(--c-magenta)}
+.diap-logo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-decoration:none;padding:24px 24px 60px;
+  background:radial-gradient(55% 70% at 12% 20%,color-mix(in srgb,var(--c) 13%,#fff) 0,transparent 70%),radial-gradient(50% 60% at 92% 85%,color-mix(in srgb,var(--c) 10%,#fff) 0,transparent 70%),#fffdfe}
+.diap-logo img{width:auto;max-width:min(720px,88%);max-height:300px;height:auto;display:block;object-fit:contain}
+.diap-logo .etq{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--c)}
+.diap-logo h2{margin:0;font-size:clamp(22px,3vw,30px);color:var(--ciruela);text-align:center}
+.cta{display:inline-flex;align-items:center;gap:8px;font:700 15px var(--f);color:#fff;background:var(--c);border-radius:999px;padding:10px 20px;box-shadow:0 10px 24px -12px color-mix(in srgb,var(--c) 75%,transparent);transition:filter .15s}
+a.diap:hover .cta,a.diap:focus-visible .cta{filter:brightness(.86)}
+a.diap:focus-visible{outline:3px solid var(--c);outline-offset:-6px}
+.c-magenta{--c:var(--c-magenta)}.c-azul{--c:var(--c-azul)}.c-morado{--c:var(--c-morado)}.c-verde{--c:var(--c-verde)}.c-naranja{--c:var(--c-naranja)}.c-rojo{--c:var(--c-rojo)}
 .ctrl{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;
-  background:rgba(255,255,255,.88);color:var(--mor-hondo);font:700 20px var(--f);box-shadow:0 4px 14px rgba(0,0,0,.18);display:grid;place-items:center}
+  background:rgba(255,255,255,.9);color:var(--ciruela);font:700 20px var(--f);box-shadow:0 4px 14px rgba(0,0,0,.16);display:grid;place-items:center}
 .ctrl:hover{background:#fff}.ctrl.ant{left:16px}.ctrl.sig{right:16px}
 .puntos{position:absolute;left:0;right:0;bottom:18px;z-index:3;display:flex;justify-content:center;gap:10px}
-.puntos button{width:11px;height:11px;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(120,60,130,.35);transition:width .3s,background .3s}
-.puntos button[aria-current="true"]{width:30px;background:#b0189e}
+.puntos button{width:11px;height:11px;border-radius:999px;border:0;padding:0;cursor:pointer;background:rgba(120,40,110,.3);transition:width .3s,background .3s}
+.puntos button[aria-current="true"]{width:30px;background:var(--mag)}
 .carrusel.oscuro .puntos button{background:rgba(255,255,255,.5)}
 .carrusel.oscuro .puntos button[aria-current="true"]{background:#fff}
+.carrusel.una .ctrl,.carrusel.una .puntos{display:none}
 @media(prefers-reduced-motion:reduce){.pista{transition:none}}
-/* portada */
-.hero{position:relative;height:100%;display:flex;align-items:flex-end;color:#fff;overflow:hidden}
+.hero{display:flex;align-items:flex-end;color:#fff;overflow:hidden;text-decoration:none}
 .hero img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 40%}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(62,18,72,.15) 0%,rgba(62,18,72,.55) 45%,rgba(40,10,48,.92) 100%)}
-.hero .w{position:relative;z-index:1;padding-bottom:44px;padding-top:80px;width:100%}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(62,18,72,.12) 0%,rgba(62,18,72,.5) 45%,rgba(40,10,48,.9) 100%)}
+.hero .w{position:relative;z-index:1;padding-bottom:50px;padding-top:80px;width:100%}
 .kick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:999px;padding:6px 14px}
-.kick i{width:8px;height:8px;border-radius:50%;background:#e7b6f2}
-h1{font-size:clamp(34px,5.4vw,58px);line-height:1.05;font-weight:800;letter-spacing:-.5px;margin:16px 0 12px;max-width:16ch}
-.hero p{font-size:18px;max-width:58ch;margin:0;color:#f1e9f4}
-.franja{display:flex;height:6px}.franja span{flex:1}
+.kick i{width:8px;height:8px;border-radius:50%;background:#f3a6e6}
+.hero h1,.hero h2{font-size:clamp(34px,5.4vw,58px);line-height:1.05;font-weight:800;letter-spacing:-.5px;margin:16px 0 12px;max-width:16ch}
+.hero p{font-size:18px;max-width:58ch;margin:0 0 16px;color:#f4ecf5}
+/* buscador */
+.buscador{margin-top:40px}
+.caja-busca{position:relative;max-width:640px}
+.caja-busca input{width:100%;font:500 16px var(--f);padding:14px 16px 14px 46px;border:1.5px solid var(--rule);border-radius:999px;background:#fff;color:var(--ink);box-shadow:var(--sombra)}
+.caja-busca input:focus{border-color:var(--mag);outline:none;box-shadow:0 0 0 4px var(--mag-claro)}
+.caja-busca svg{position:absolute;left:17px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--muted)}
+.resultados{margin-top:18px}
+.resultados .cuenta{font-size:14px;color:var(--muted);margin:0 0 12px}
+mark{background:#fbe1f5;color:inherit;border-radius:3px;padding:0 2px}
 /* secciones */
-section.sec{padding-top:64px;padding-bottom:24px}
-.sec h2{font-size:clamp(26px,3.2vw,34px);line-height:1.15;color:var(--mor-hondo);margin:0 0 8px;font-weight:800}
-.lede{color:var(--muted);max-width:70ch;margin:0 0 22px}
+section.sec{padding-top:60px;padding-bottom:12px;scroll-margin-top:70px}
 .filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
 .filtros button{font:600 14px var(--f);border:1px solid var(--rule);background:var(--card);color:var(--muted);border-radius:999px;padding:7px 15px;cursor:pointer}
-.filtros button[aria-pressed="true"]{background:var(--mor);border-color:var(--mor);color:#fff}
-/* comunicados */
+.filtros button[aria-pressed="true"]{background:var(--mag);border-color:var(--mag);color:#fff}
+.fijo{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:var(--mag);background:var(--mag-claro);border-radius:999px;padding:2px 9px;text-transform:uppercase;letter-spacing:.05em}
+/* tarjetas */
 .coms{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
-.com{background:var(--card);border-radius:16px;box-shadow:var(--sombra);border-top:4px solid var(--mor);padding:20px 22px 18px;display:flex;flex-direction:column;gap:6px}
-.com .meta{font-size:13px;font-weight:700;color:var(--acento);text-transform:uppercase;letter-spacing:.05em}
+.com{background:var(--card);border-radius:var(--radio);box-shadow:var(--sombra);border-top:4px solid var(--mag);padding:20px 22px 18px;display:flex;flex-direction:column;gap:6px}
+.com.fijada{box-shadow:var(--sombra-alta),inset 0 0 0 1.5px var(--mag-suave)}
+.com .meta{font-size:13px;font-weight:700;color:var(--mag);text-transform:uppercase;letter-spacing:.05em;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .com h3{margin:0;font-size:18px;line-height:1.3;color:var(--ink)}
-.com .de{font-size:14px;color:var(--muted)}
-.com details{margin-top:6px}
-.com summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mor);list-style:none}
-.com summary::-webkit-details-marker{display:none}
-.com summary::after{content:" ↓"}
-.com details[open] summary::after{content:" ↑"}
-.com .txt{font-size:15px;white-space:pre-line;margin:10px 0 0}
-.btn{display:inline-flex;align-items:center;gap:8px;font:700 14px var(--f);text-decoration:none;color:#fff;background:var(--mor);border-radius:10px;padding:9px 14px;align-self:flex-start;margin-top:8px}
-.btn:hover{background:var(--mor-hondo)}
-/* documentos */
+.de{font-size:14px;color:var(--muted)}
+details.leer{margin-top:6px}
+details.leer summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--mag);list-style:none}
+details.leer summary::-webkit-details-marker{display:none}
+details.leer summary::after{content:" ↓"}
+details.leer[open] summary::after{content:" ↑"}
+.txt{font-size:15px;white-space:pre-line;margin:10px 0 0}
+.bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+/* lista */
 .docs{display:flex;flex-direction:column;gap:12px}
-.doc{background:var(--card);border-radius:14px;box-shadow:var(--sombra);padding:16px 20px;display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:18px;align-items:center}
-.doc .f{font-size:14px;font-weight:700;color:var(--mor-hondo)}
-.doc .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--acento);display:block}
+.doc{background:var(--card);border-radius:14px;box-shadow:var(--sombra);padding:16px 20px;display:grid;grid-template-columns:120px minmax(0,1fr) auto;gap:18px;align-items:center;border-left:4px solid transparent}
+.doc.fijada{border-left-color:var(--mag)}
+.doc .f{font-size:14px;font-weight:700;color:var(--ciruela)}
+.doc .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mag);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .doc h3{margin:2px 0 2px;font-size:17px;line-height:1.3}
 .doc p{margin:0;font-size:14px;color:var(--muted)}
-.doc .btn{margin:0}
-.doc .bts{display:flex;flex-direction:column;gap:6px;align-items:flex-end}
-.com .btn + .btn{margin-top:4px}
-.vacio{background:var(--card);border:2px dashed var(--rule);border-radius:16px;padding:28px;text-align:center;color:var(--muted)}
-.vacio b{display:block;color:var(--mor-hondo);font-size:17px;margin-bottom:4px}
-footer{margin-top:64px;padding:32px 0 40px;border-top:1px solid var(--rule);font-size:13.5px;color:var(--muted)}
-footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.doc .bts{margin:0;flex-direction:column;align-items:flex-end}
+/* agenda */
+.agenda{display:flex;flex-direction:column;gap:12px}
+.ev{background:var(--card);border-radius:14px;box-shadow:var(--sombra);display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:18px;align-items:center;padding:14px 20px 14px 14px}
+.ev .dia{background:var(--mag-claro);color:var(--mag);border-radius:12px;text-align:center;padding:8px 4px;line-height:1.1}
+.ev .dia b{display:block;font-size:28px;font-weight:800}
+.ev .dia span{font-size:12.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.ev .dia small{display:block;font-size:11px;font-weight:600;margin-top:2px;color:var(--ciruela-2)}
+.ev.hoy .dia{background:var(--mag);color:#fff}.ev.hoy .dia small{color:#fde}
+.ev h3{margin:2px 0;font-size:17px;line-height:1.3}
+.ev .datos{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:var(--muted)}
+.ev .datos span{display:inline-flex;align-items:center;gap:6px}
+.ev .datos svg{width:15px;height:15px;flex:none;color:var(--mag)}
+.ev .t{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mag);display:flex;gap:6px;align-items:center}
+.ev .bts{margin:0;flex-direction:column;align-items:flex-end}
+.pasados{margin-top:16px}
+.pasados summary{cursor:pointer;font-weight:700;color:var(--muted);font-size:14.5px;padding:6px 0}
+.pasados .ev{opacity:.78;margin-top:10px}
 @media(max-width:720px){
   .carrusel{height:420px}.hero p{font-size:16px}
   .ctrl{display:none}
-  .diap-logo img{width:94%}
-  .top .w{gap:10px}
-  nav{flex-wrap:nowrap;gap:2px}
-  nav a{padding:6px 8px;font-size:12.5px;white-space:nowrap}
+  .diap-logo img{max-width:94%}
   .marca span{display:none}
-  .doc{grid-template-columns:1fr;gap:8px}
-  .doc .bts{align-items:flex-start}
+  .doc,.ev{grid-template-columns:1fr;gap:10px}
+  .ev{grid-template-columns:70px minmax(0,1fr)}
+  .ev .bts{grid-column:1/-1;align-items:flex-start;flex-direction:row}
+  .doc .bts{align-items:flex-start;flex-direction:row}
 }
-@media(prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
 <body>
 <header class="top">
   <div class="w">
-    <a class="marca" href="#inicio" aria-label="Inicio">
-      <!-- Cuando llegue el logo: <img src="logo.png" alt="Lerma"> -->
-      <div class="ph" aria-hidden="true">L</div>
-      <span id="nombre-marca">Lerma</span>
+    <a class="marca" href="#inicio" aria-label="Lerma, inicio">
+      <img src="marca.png" width="152" height="128" alt="">
+      <span>Lerma</span>
     </a>
     <nav aria-label="Secciones" id="nav">
       <a href="#comunicados">Comunicados</a>
@@ -136,28 +130,29 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
     </nav>
   </div>
 </header>
+<div id="aviso"></div>
 
 <main id="inicio">
   <section class="carrusel" id="carrusel" aria-roledescription="carrusel" aria-label="Inicio">
     <div class="pista" id="pista" aria-live="off">
-    <a class="diap diap-logo" href="https://www.ler.uam.mx/UAML/tableroinformativo/" target="_blank" rel="noopener" role="group" aria-roledescription="diapositiva" aria-label="1 de 4: Lerma en diálogo, tablero informativo de la Unidad Lerma">
+    <a class="diap diap-logo c-magenta" href="https://www.ler.uam.mx/UAML/tableroinformativo/" target="_blank" rel="noopener" role="group" aria-roledescription="diapositiva" aria-label="Lerma en diálogo, tablero informativo de la Unidad Lerma">
       <img src="lerma-en-dialogo.png" width="1017" height="456" alt="Lerma en diálogo. Comunidad universitaria en reflexión, deliberación y acuerdos">
       <span class="cta">Ir al tablero informativo <span aria-hidden="true">→</span></span>
     </a>
-    <a class="diap diap-logo diap-enterate" href="https://comunicacion.uam.mx/enterate/" target="_blank" rel="noopener" role="group" aria-roledescription="diapositiva" aria-label="2 de 4: ¡Entérate! ¿Qué sucede en la UAM?, noticias de la Universidad">
+    <a class="diap diap-logo c-azul" href="https://comunicacion.uam.mx/enterate/" target="_blank" rel="noopener" role="group" aria-roledescription="diapositiva" aria-label="¡Entérate! ¿Qué sucede en la UAM?, noticias de la Universidad">
       <img src="enterate.png" width="1200" height="519" alt="¡Entérate! ¿Qué sucede en la UAM?">
       <span class="cta">Ir a ¡Entérate! <span aria-hidden="true">→</span></span>
     </a>
-    <div class="diap diap-logo diap-paro" role="group" aria-roledescription="diapositiva" aria-label="3 de 4: En el marco del Paro Estudiantil UAM 2026-2027">
+    <div class="diap diap-logo c-azul" role="group" aria-roledescription="diapositiva" aria-label="En el marco del Paro Estudiantil UAM 2026-2027">
       <img src="logo-paro.png" width="834" height="372" alt="En el marco del Paro Estudiantil UAM 2026-2027, con los logotipos de las unidades Azcapotzalco, Cuajimalpa, Iztapalapa, Lerma y Xochimilco">
     </div>
-    <div class="diap hero" role="group" aria-roledescription="diapositiva" aria-label="4 de 4: Lerma">
-    <img src="hero.jpg" width="1024" height="682" alt="Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente">
-    <div class="w">
-      <span class="kick"><i></i>Paro estudiantil UAM 2026-2027</span>
-      <h1 id="nombre-hero">Lerma</h1>
-      <p>Comunicados, documentos y minutas, publicados completos y en un solo lugar.</p>
-    </div>
+    <div class="diap hero" role="group" aria-roledescription="diapositiva" aria-label="Lerma">
+      <img src="hero.jpg" width="1024" height="682" alt="Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente">
+      <div class="w">
+        <span class="kick"><i></i>Paro estudiantil UAM 2026-2027</span>
+        <h1 id="nombre-hero">Lerma</h1>
+        <p>Agenda, comunicados, documentos y minutas, publicados completos y en un solo lugar.</p>
+      </div>
     </div>
     </div>
     <button class="ctrl ant" type="button" aria-label="Diapositiva anterior" aria-controls="pista">‹</button>
@@ -166,11 +161,17 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
   </section>
   <div class="franja" aria-hidden="true"><span style="background:var(--azc)"></span><span style="background:var(--cua)"></span><span style="background:var(--izt)"></span><span style="background:var(--ler)"></span><span style="background:var(--xoc)"></span></div>
 
+  <div class="w buscador" role="search">
+    <label class="oculto-lector" for="busca">Buscar en el sitio</label>
+    <div class="caja-busca">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="busca" type="search" placeholder="Buscar comunicados, minutas, actividades…" autocomplete="off">
+    </div>
+    <div class="resultados" id="resultados" aria-live="polite" hidden></div>
+  </div>
+
   <div id="secciones">
-  <section class="sec w" id="comunicados" aria-labelledby="t-comunicados">
-    <h2 id="t-comunicados">Comunicados</h2>
-    <p class="lede">Cargando…</p>
-  </section>
+    <section class="sec w" id="comunicados"><h2 class="titulo-sec">Comunicados</h2><p class="lede">Cargando…</p></section>
   </div>
 </main>
 
@@ -184,90 +185,134 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
 <script src="config.js"></script>
 <script src="datos.js"></script>
 <script>
-// Secciones públicas: se leen del servidor de Lerma (config.js). Si aún no hay
-// servidor o no responde, se usa lo que haya en datos.js.
 (function(){
+  "use strict";
   const CFG = window.LERMA_CONFIG || {};
   const BASE = String(CFG.SERVIDOR || "").replace(/\/+$/, "");
   const D = window.LERMA || {comunicados:[], documentos:[]};
   const MES = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+  const DIA = ["dom","lun","mar","mié","jue","vie","sáb"];
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
   const fecha = iso => { const p = String(iso||"").split("-"); return p.length === 3 ? `${+p[2]} ${MES[+p[1]-1]} ${p[0]}` : esc(iso); };
-  // Solo se enlazan archivos del propio sitio, del servidor de Lerma o direcciones https.
+  const hoy = (() => { const d = new Date(); return new Date(d - d.getTimezoneOffset()*60000).toISOString().slice(0,10); })();
+  // Solo se enlazan archivos del sitio, del servidor de Lerma o direcciones https.
   const enlace = u => /^(docs\/[\w.\-\/]+|https:\/\/[^\s"'<>]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/[^\s"'<>]*)$/.test(String(u||"")) ? u : "";
-  const orden = l => l.slice().sort((a,b) => String(b.fecha).localeCompare(String(a.fecha)));
-  const slug = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const imgSitio = n => /^[a-z0-9][a-z0-9._-]*\.(png|jpe?g|webp)$/i.test(String(n||"")) ? n : "";
+  const COLORES = ["magenta","azul","morado","verde","naranja","rojo"];
+  const norm = t => String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const slug = t => norm(t).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+  const ico = {
+    hora: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    lugar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M15 3l6 6-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>',
+  };
 
   if (D.nombre){
-    document.getElementById("nombre-hero").textContent = D.nombre;
+    const h = document.getElementById("nombre-hero"); if (h) h.textContent = D.nombre;
     document.getElementById("pie").textContent = D.nombre + (D.revisado ? " · información revisada el " + fecha(D.revisado) : "");
   }
 
-  // datos.js con la misma forma que la respuesta del servidor.
+  /* ---------- Datos: servidor o respaldo ---------- */
   function desdeDatos(){
     const a = x => x.archivo ? [{url: x.archivo, nombre: "", mime: /\.pdf$/i.test(x.archivo) ? "application/pdf" : ""}] : [];
-    return [
-      {id:"comunicados", nombre:"Comunicados", descripcion:"Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma. Del más reciente al más antiguo.",
+    return { aviso: null, carrusel: [], secciones: [
+      {id:"comunicados", formato:"tarjetas", nombre:"Comunicados", descripcion:"Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma.",
         entradas:(D.comunicados||[]).map(x => ({...x, archivos:a(x)}))},
-      {id:"documentos", nombre:"Documentos y minutas", descripcion:"Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.",
+      {id:"documentos", formato:"lista", nombre:"Documentos y minutas", descripcion:"Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.",
         entradas:(D.documentos||[]).map(x => ({...x, texto:x.resumen||x.texto||"", archivos:a(x)}))},
-    ];
+    ]};
   }
-
   function desdeServidor(){
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 7000);
     return fetch(BASE + "/api/publico", {signal: ctl.signal}).then(r => { clearTimeout(t); if (!r.ok) throw new Error(r.status); return r.json(); })
-      .then(j => j.secciones.map(s => ({...s, entradas: s.entradas.map(e => ({...e, archivos: e.archivos.map(x => ({...x, url: BASE + "/archivo/" + x.id}))}))})));
+      .then(j => ({ aviso: j.aviso || null, carrusel: j.carrusel || [],
+        secciones: j.secciones.map(s => ({...s, entradas: s.entradas.map(e => ({...e, archivos: e.archivos.map(x => ({...x, url: BASE + "/archivo/" + x.id}))}))})) }));
   }
 
+  /* ---------- Piezas ---------- */
   const vacio = (t, s) => `<div class="vacio"><b>${t}</b>${s}</div>`;
-  const botonArchivo = (x, n) => {
-    const u = enlace(x.url); if (!u) return "";
-    const pdf = x.mime === "application/pdf", img = /^image\//.test(x.mime || "");
-    const txt = n > 1 && x.nombre ? (pdf ? "PDF: " : img ? "Imagen: " : "") + x.nombre : (pdf ? "Ver el PDF" : img ? "Ver la imagen" : "Descargar el archivo");
-    return `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
-  };
-
+  function botones(x, agenda){
+    const n = x.archivos.length;
+    const b = x.archivos.map(a => {
+      const u = enlace(a.url); if (!u) return "";
+      const pdf = a.mime === "application/pdf", img = /^image\//.test(a.mime || "");
+      const txt = n > 1 && a.nombre ? (pdf ? "PDF: " : img ? "Imagen: " : "") + a.nombre : (pdf ? "Ver el PDF" : img ? "Ver la imagen" : "Descargar el archivo");
+      return `<a class="btn" href="${esc(u)}" target="_blank" rel="noopener">${esc(txt)}</a>`;
+    });
+    const e = enlace(x.enlace);
+    if (e) b.push(`<a class="btn ${n ? "contorno" : ""}" href="${esc(e)}" target="_blank" rel="noopener">${agenda ? "Más información" : "Abrir el enlace"} <span aria-hidden="true">↗</span></a>`);
+    return b.join("");
+  }
+  const fijo = x => x.fijada ? `<span class="fijo">${ico.pin}Fijado</span>` : "";
   function tarjeta(x){
-    return `<article class="com">
-      <div class="meta">${fecha(x.fecha)}${x.tipo ? " · " + esc(x.tipo) : ""}</div>
+    return `<article class="com${x.fijada ? " fijada" : ""}">
+      <div class="meta">${fijo(x)}<span>${fecha(x.fecha)}${x.tipo ? " · " + esc(x.tipo) : ""}</span></div>
       <h3>${esc(x.titulo)}</h3>
       ${x.de ? `<div class="de">${esc(x.de)}</div>` : ""}
-      ${x.texto ? `<details><summary>Leer el texto</summary><p class="txt">${esc(x.texto)}</p></details>` : ""}
-      ${x.archivos.map(a => botonArchivo(a, x.archivos.length)).join("")}
+      ${x.texto ? `<details class="leer"><summary>Leer el texto</summary><p class="txt">${esc(x.texto)}</p></details>` : ""}
+      <div class="bts">${botones(x)}</div>
     </article>`;
   }
   function renglon(x){
-    return `<article class="doc">
+    return `<article class="doc${x.fijada ? " fijada" : ""}">
       <div class="f">${fecha(x.fecha)}</div>
-      <div>${x.tipo ? `<span class="t">${esc(x.tipo)}</span>` : ""}<h3>${esc(x.titulo)}</h3>${x.de ? `<p>${esc(x.de)}</p>` : ""}
-        ${x.texto ? `<p>${esc(x.texto.length > 280 ? x.texto.slice(0, 280) + "…" : x.texto)}</p>` : ""}</div>
-      <div class="bts">${x.archivos.map(a => botonArchivo(a, x.archivos.length)).join("") || "<span></span>"}</div>
+      <div><span class="t">${fijo(x)}${x.tipo ? esc(x.tipo) : ""}</span><h3>${esc(x.titulo)}</h3>${x.de ? `<p>${esc(x.de)}</p>` : ""}
+        ${x.texto ? (x.texto.length > 280 ? `<details class="leer"><summary>Leer</summary><p class="txt">${esc(x.texto)}</p></details>` : `<p>${esc(x.texto)}</p>`) : ""}</div>
+      <div class="bts">${botones(x) || "<span></span>"}</div>
     </article>`;
   }
+  function evento(x){
+    const p = String(x.fecha||"").split("-"), d = new Date(+p[0], +p[1]-1, +p[2]);
+    return `<article class="ev${x.fecha === hoy ? " hoy" : ""}">
+      <div class="dia" aria-hidden="true"><b>${+p[2] || ""}</b><span>${MES[+p[1]-1] || ""}</span><small>${x.fecha === hoy ? "hoy" : DIA[d.getDay()] || ""}</small></div>
+      <div><span class="t">${fijo(x)}${x.tipo ? esc(x.tipo) : ""}</span>
+        <h3><span class="oculto-lector">${fecha(x.fecha)}: </span>${esc(x.titulo)}</h3>
+        <div class="datos">${x.hora ? `<span>${ico.hora}${esc(x.hora)} h</span>` : ""}${x.lugar ? `<span>${ico.lugar}${esc(x.lugar)}</span>` : ""}${x.de ? `<span>${esc(x.de)}</span>` : ""}</div>
+        ${x.texto ? `<details class="leer"><summary>Detalles</summary><p class="txt">${esc(x.texto)}</p></details>` : ""}</div>
+      <div class="bts">${botones(x, true)}</div>
+    </article>`;
+  }
+  const formatoDe = s => s.formato || (s.id === "comunicados" ? "tarjetas" : "lista");
+  const porFijadaYFecha = (l, asc) => l.slice().sort((a,b) => (b.fijada?1:0) - (a.fijada?1:0) || (asc ? 1 : -1) * (String(a.fecha) + (a.hora||"")).localeCompare(String(b.fecha) + (b.hora||"")));
 
+  /* ---------- Aviso ---------- */
+  function pintarAviso(a){
+    const c = document.getElementById("aviso");
+    if (!a || !a.texto){ c.innerHTML = ""; return; }
+    const e = enlace(a.enlace);
+    c.innerHTML = `<div class="aviso-top${a.tono === "urgente" ? " urgente" : ""}" role="region" aria-label="Aviso"><div class="w"><p>${esc(a.texto)}</p>${e ? `<a href="${esc(e)}" target="_blank" rel="noopener">${esc(a.boton || "Ver más")} →</a>` : ""}</div></div>`;
+  }
+
+  /* ---------- Secciones ---------- */
+  let TODAS = [];
   function pintar(secs){
-    const caja = document.getElementById("secciones");
-    const nav = document.getElementById("nav");
+    const caja = document.getElementById("secciones"), nav = document.getElementById("nav");
+    TODAS = secs;
     if (!secs.length){ caja.innerHTML = `<section class="sec w">${vacio("Todavía no hay secciones publicadas", "Vuelve pronto.")}</section>`; nav.innerHTML = ""; return; }
     secs.forEach(s => { s.ancla = /^[a-z0-9-]+$/.test(s.id) ? s.id : slug(s.nombre); });
     nav.innerHTML = secs.map(s => `<a href="#${esc(s.ancla)}">${esc(s.nombre)}</a>`).join("");
     caja.innerHTML = secs.map(s => `<section class="sec w" id="${esc(s.ancla)}" aria-labelledby="t-${esc(s.ancla)}">
-      <h2 id="t-${esc(s.ancla)}">${esc(s.nombre)}</h2>
+      <h2 class="titulo-sec" id="t-${esc(s.ancla)}">${esc(s.nombre)}</h2>
       ${s.descripcion ? `<p class="lede">${esc(s.descripcion)}</p>` : ""}
       <div class="filtros" role="group" aria-label="Filtrar ${esc(s.nombre)} por tipo"></div>
-      <div class="${s.id === "comunicados" ? "coms" : "docs"}"></div>
+      <div class="cont"></div>
     </section>`).join("");
     secs.forEach(s => {
-      const sec = document.getElementById(s.ancla);
-      const lista = orden(s.entradas || []);
-      const cont = sec.querySelector(".coms, .docs"), fil = sec.querySelector(".filtros");
+      const sec = document.getElementById(s.ancla), cont = sec.querySelector(".cont"), fil = sec.querySelector(".filtros");
+      const f = formatoDe(s);
       const pinta = tipo => {
-        const l = lista.filter(x => !tipo || x.tipo === tipo);
-        cont.innerHTML = l.length ? l.map(s.id === "comunicados" ? tarjeta : renglon).join("")
+        const l = (s.entradas || []).filter(x => !tipo || x.tipo === tipo);
+        if (f === "agenda"){
+          const prox = porFijadaYFecha(l.filter(x => x.fecha >= hoy), true), pas = porFijadaYFecha(l.filter(x => x.fecha < hoy), false);
+          cont.innerHTML = (prox.length ? `<div class="agenda">${prox.map(evento).join("")}</div>` : vacio("No hay actividades próximas", "Cuando se convoque una asamblea o mesa, aparecerá aquí con fecha, hora y lugar."))
+            + (pas.length ? `<details class="pasados"><summary>Actividades anteriores (${pas.length})</summary><div class="agenda">${pas.map(evento).join("")}</div></details>` : "");
+          return;
+        }
+        const o = porFijadaYFecha(l, false);
+        cont.innerHTML = o.length ? `<div class="${f === "tarjetas" ? "coms" : "docs"}">${o.map(f === "tarjetas" ? tarjeta : renglon).join("")}</div>`
           : vacio("Todavía no hay nada publicado aquí", "Aparecerá en cuanto se haga público.");
       };
-      const tipos = [...new Set(lista.map(x => x.tipo).filter(Boolean))];
+      const tipos = [...new Set((s.entradas || []).map(x => x.tipo).filter(Boolean))];
       if (tipos.length < 2){ fil.hidden = true; pinta(null); return; }
       fil.innerHTML = ["Todos", ...tipos].map((t,i) => `<button type="button" aria-pressed="${i===0}" data-t="${esc(t)}">${esc(t)}</button>`).join("");
       fil.addEventListener("click", e => {
@@ -277,46 +322,92 @@ footer .w{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
       });
       pinta(null);
     });
-    // Si se llegó con un ancla (#documentos), se vuelve a ella ya con el contenido puesto.
     if (location.hash.length > 1){ const d = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (d && d.classList.contains("sec")) d.scrollIntoView(); }
   }
 
-  if (BASE) desdeServidor().then(pintar, () => pintar(desdeDatos()));
-  else pintar(desdeDatos());
-})();
-
-// Carrusel de inicio: avanza solo cada 6.5 s, se detiene al pasar el cursor
-// o al enfocarlo, y no se mueve solo si el sistema pide menos movimiento.
-(function(){
-  const c = document.getElementById("carrusel"); if (!c) return;
-  const pista = c.querySelector(".pista");
-  const diaps = [...pista.children];
-  const puntos = c.querySelector(".puntos");
-  const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let i = 0, t = null, pausa = false;
-  puntos.innerHTML = diaps.map((d,k) => `<button type="button" aria-label="Ir a la diapositiva ${k+1}"></button>`).join("");
-  const bs = [...puntos.children];
-  function ir(n){
-    i = (n + diaps.length) % diaps.length;
-    pista.style.transform = `translateX(${-100 * i}%)`;
-    diaps.forEach((d,k) => { const on = k === i; d.setAttribute("aria-hidden", !on); d.inert = !on; });
-    bs.forEach((b,k) => b.setAttribute("aria-current", k === i));
-    c.classList.toggle("oscuro", diaps[i].classList.contains("hero"));
+  /* ---------- Buscador ---------- */
+  const busca = document.getElementById("busca"), res = document.getElementById("resultados");
+  let tBusca = null;
+  function buscar(){
+    const q = norm(busca.value.trim());
+    const caja = document.getElementById("secciones");
+    if (q.length < 2){ res.hidden = true; res.innerHTML = ""; caja.hidden = false; return; }
+    const palabras = q.split(/\s+/);
+    const hallados = [];
+    TODAS.forEach(s => (s.entradas || []).forEach(x => {
+      const h = norm([x.titulo, x.texto, x.de, x.tipo, x.lugar, (x.archivos||[]).map(a => a.nombre).join(" ")].join(" "));
+      if (palabras.every(p => h.includes(p))) hallados.push({s, x});
+    }));
+    caja.hidden = true; res.hidden = false;
+    res.innerHTML = `<p class="cuenta">${hallados.length ? `${hallados.length} resultado${hallados.length > 1 ? "s" : ""}` : "Sin resultados"} para «${esc(busca.value.trim())}»</p>`
+      + (hallados.length ? `<div class="docs">${hallados.map(({s, x}) => {
+          const f = formatoDe(s);
+          const html = f === "agenda" ? evento(x) : renglon(x);
+          return html.replace('<h3>', `<h3><span class="et mag" style="margin-right:6px">${esc(s.nombre)}</span>`);
+        }).join("")}</div>` : vacio("No encontramos nada", "Prueba con otra palabra, sin acentos o más corta."));
   }
-  function auto(){ clearInterval(t); if (!quieto && !pausa && !document.hidden) t = setInterval(() => ir(i + 1), 6500); }
-  c.querySelector(".ant").addEventListener("click", () => { ir(i - 1); auto(); });
-  c.querySelector(".sig").addEventListener("click", () => { ir(i + 1); auto(); });
-  bs.forEach((b,k) => b.addEventListener("click", () => { ir(k); auto(); }));
-  c.addEventListener("mouseenter", () => { pausa = true; auto(); });
-  c.addEventListener("mouseleave", () => { pausa = false; auto(); });
-  c.addEventListener("focusin", () => { pausa = true; auto(); });
-  c.addEventListener("focusout", () => { pausa = false; auto(); });
-  c.addEventListener("keydown", e => { if (e.key === "ArrowLeft"){ ir(i - 1); } else if (e.key === "ArrowRight"){ ir(i + 1); } });
-  document.addEventListener("visibilitychange", auto);
-  let x0 = null;
-  c.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
-  c.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40){ ir(i + (dx < 0 ? 1 : -1)); auto(); } x0 = null; });
-  ir(0); auto();
+  busca.addEventListener("input", () => { clearTimeout(tBusca); tBusca = setTimeout(buscar, 160); });
+  busca.addEventListener("keydown", e => { if (e.key === "Escape"){ busca.value = ""; buscar(); } });
+
+  /* ---------- Carrusel ---------- */
+  function diapoHTML(d){
+    const src = d.subida ? BASE + "/imagen/" + d.id : imgSitio(d.imagen);
+    if (!src) return "";
+    const e = enlace(d.enlace), color = COLORES.includes(d.color) ? d.color : "magenta";
+    const tag = e ? "a" : "div", href = e ? ` href="${esc(e)}" target="_blank" rel="noopener"` : "";
+    const cta = e && d.boton ? `<span class="cta">${esc(d.boton)} <span aria-hidden="true">→</span></span>` : "";
+    if (d.tipo === "foto") return `<${tag} class="diap hero c-${color}"${href} role="group" aria-roledescription="diapositiva" aria-label="${esc(d.titulo || d.alt)}">
+      <img src="${esc(src)}" alt="${esc(d.alt)}"><div class="w">${d.etiqueta ? `<span class="kick"><i></i>${esc(d.etiqueta)}</span>` : ""}
+      ${d.titulo ? `<h2>${esc(d.titulo)}</h2>` : ""}${d.texto ? `<p>${esc(d.texto)}</p>` : ""}${cta}</div></${tag}>`;
+    return `<${tag} class="diap diap-logo c-${color}"${href} role="group" aria-roledescription="diapositiva" aria-label="${esc(d.titulo || d.alt)}">
+      ${d.etiqueta ? `<span class="etq">${esc(d.etiqueta)}</span>` : ""}<img src="${esc(src)}" alt="${esc(d.alt)}">${d.titulo ? `<h2>${esc(d.titulo)}</h2>` : ""}${cta}</${tag}>`;
+  }
+  const carrusel = (function(){
+    const c = document.getElementById("carrusel"); if (!c) return null;
+    const pista = c.querySelector(".pista"), puntos = c.querySelector(".puntos");
+    const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let diaps = [], bs = [], i = 0, t = null, pausa = false;
+    function ir(n){
+      if (!diaps.length) return;
+      i = (n + diaps.length) % diaps.length;
+      pista.style.transform = `translateX(${-100 * i}%)`;
+      diaps.forEach((d,k) => { const on = k === i; d.setAttribute("aria-hidden", !on); d.inert = !on; });
+      bs.forEach((b,k) => b.setAttribute("aria-current", k === i));
+      c.classList.toggle("oscuro", diaps[i].classList.contains("hero"));
+    }
+    function auto(){ clearInterval(t); if (!quieto && !pausa && !document.hidden && diaps.length > 1) t = setInterval(() => ir(i + 1), 6500); }
+    function armar(){
+      diaps = [...pista.children];
+      diaps.forEach((d,k) => d.setAttribute("aria-label", `${k+1} de ${diaps.length}: ${d.getAttribute("aria-label") || ""}`.replace(/^(\d+ de \d+: )+/, `${k+1} de ${diaps.length}: `)));
+      puntos.innerHTML = diaps.map((d,k) => `<button type="button" aria-label="Ir a la diapositiva ${k+1}"></button>`).join("");
+      bs = [...puntos.children];
+      bs.forEach((b,k) => b.addEventListener("click", () => { ir(k); auto(); }));
+      c.classList.toggle("una", diaps.length < 2);
+      ir(0); auto();
+    }
+    c.querySelector(".ant").addEventListener("click", () => { ir(i - 1); auto(); });
+    c.querySelector(".sig").addEventListener("click", () => { ir(i + 1); auto(); });
+    c.addEventListener("mouseenter", () => { pausa = true; auto(); });
+    c.addEventListener("mouseleave", () => { pausa = false; auto(); });
+    c.addEventListener("focusin", () => { pausa = true; auto(); });
+    c.addEventListener("focusout", () => { pausa = false; auto(); });
+    c.addEventListener("keydown", e => { if (e.key === "ArrowLeft") ir(i - 1); else if (e.key === "ArrowRight") ir(i + 1); });
+    document.addEventListener("visibilitychange", auto);
+    let x0 = null;
+    c.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive:true});
+    c.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; if (Math.abs(dx) > 40){ ir(i + (dx < 0 ? 1 : -1)); auto(); } x0 = null; });
+    armar();
+    return { reemplazar(lista){ const h = lista.map(diapoHTML).filter(Boolean).join(""); if (!h) return; pista.innerHTML = h; armar(); } };
+  })();
+
+  function montar(datos){
+    pintarAviso(datos.aviso);
+    if (carrusel && datos.carrusel && datos.carrusel.length) carrusel.reemplazar(datos.carrusel);
+    pintar(datos.secciones);
+    if (busca.value.trim()) buscar();
+  }
+  if (BASE) desdeServidor().then(montar, () => montar(desdeDatos()));
+  else montar(desdeDatos());
 })();
 </script>
 </body>
