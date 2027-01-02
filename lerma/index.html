@@ -19,6 +19,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="lerma.css">
 <style>
+/* acceso al panel */
+.top nav{flex:1;min-width:0}
+.top nav a:first-child{margin-left:auto}
+.acceso{flex:none;padding:7px 13px;font-size:13.5px;border-radius:999px}
 /* carrusel de inicio */
 .carrusel{position:relative;overflow:hidden;height:460px;background:#fffdfe}
 .pista{display:flex;height:100%;transition:transform .8s cubic-bezier(.65,.05,.25,1)}
@@ -110,6 +114,8 @@ details.leer[open] summary::after{content:" ↑"}
   .ctrl{display:none}
   .diap-logo img{max-width:94%}
   .marca span{display:none}
+  .acceso{padding:7px 10px}
+  .acceso span{display:none}
   .doc,.ev{grid-template-columns:1fr;gap:10px}
   .ev{grid-template-columns:70px minmax(0,1fr)}
   .ev .bts{grid-column:1/-1;align-items:flex-start;flex-direction:row}
@@ -128,6 +134,9 @@ details.leer[open] summary::after{content:" ↑"}
       <a href="#comunicados">Comunicados</a>
       <a href="#documentos">Documentos y minutas</a>
     </nav>
+    <a class="btn contorno acceso" href="panel/" title="Panel para quienes publican" aria-label="Panel para quienes publican">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+      <span>Panel</span></a>
   </div>
 </header>
 <div id="aviso"></div>
@@ -178,7 +187,7 @@ details.leer[open] summary::after{content:" ↑"}
 <footer>
   <div class="w">
     <span id="pie">Lerma</span>
-    <span>Alojado en <a href="/">meuami.org</a></span>
+    <span><a href="panel/">Panel para quienes publican</a> · Alojado en <a href="/">meuami.org</a></span>
   </div>
 </footer>
 
