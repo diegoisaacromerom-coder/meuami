@@ -8,7 +8,7 @@
   const CLAVE_FICHA = "lerma_ficha", CLAVE_VISTA = "lerma_vista";
   const VUELTAS = 310000, MIN_CLAVE = 12;
   const PERM = [["ver", "Ver"], ["subir", "Subir y publicar"], ["editar", "Editar ajenas"], ["borrar", "Borrar ajenas"]];
-  const FORMATOS = { tarjetas: ["Tarjetas", "Comunicados y pronunciamientos, con el texto a la vista."], lista: ["Lista", "Documentos, minutas y oficios, uno por renglón."], agenda: ["Agenda", "Asambleas y actividades con fecha, hora y lugar."] };
+  const FORMATOS = { tarjetas: ["Tarjetas", "Comunicados y pronunciamientos, con el texto a la vista."], lista: ["Lista", "Documentos, acuerdos y oficios, uno por renglón."], agenda: ["Agenda", "Asambleas y actividades con fecha, hora y lugar."] };
   const COLORES = { magenta: "#b0189e", azul: "#1a6fc9", morado: "#6b2fa0", verde: "#3d8b2f", naranja: "#d9661a", rojo: "#c8102e" };
   const ACEPTA = ".pdf,.jpg,.jpeg,.png,.webp,.gif,.docx,.xlsx,.pptx,.doc,.xls,.odt,.txt,.csv,.zip,.mp3,.m4a,.mp4";
 
@@ -573,7 +573,7 @@
     { tipo: "logo", imagen: "lerma-en-dialogo.png", alt: "Lerma en diálogo. Comunidad universitaria en reflexión, deliberación y acuerdos", enlace: "https://www.ler.uam.mx/UAML/tableroinformativo/", boton: "Ir al tablero informativo", color: "magenta" },
     { tipo: "logo", imagen: "enterate.png", alt: "¡Entérate! ¿Qué sucede en la UAM?", enlace: "https://comunicacion.uam.mx/enterate/", boton: "Ir a ¡Entérate!", color: "azul" },
     { tipo: "logo", imagen: "logo-paro.png", alt: "En el marco del Paro Estudiantil UAM 2026-2027, con los logotipos de las cinco unidades", color: "azul" },
-    { tipo: "foto", imagen: "hero.jpg", alt: "Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente", etiqueta: "Paro estudiantil UAM 2026-2027", titulo: "Lerma", texto: "Agenda, comunicados, documentos y minutas, publicados completos y en un solo lugar.", color: "magenta" },
+    { tipo: "foto", imagen: "hero.jpg", alt: "Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente", etiqueta: "Paro estudiantil UAM 2026-2027", titulo: "Lerma", texto: "Agenda, comunicados y documentos, publicados completos y en un solo lugar.", color: "magenta" },
   ];
   let versionImg = Date.now();
   const srcDiapo = (d) => d.subida ? `${BASE}/imagen/${d.id}?v=${versionImg}` : (d.imagen ? "../" + d.imagen : "");

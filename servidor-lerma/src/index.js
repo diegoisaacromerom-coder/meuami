@@ -53,7 +53,7 @@ const SEMILLAS = [
   [
     "INSERT OR IGNORE INTO secciones (id, nombre, descripcion, visibilidad, tipos, orden, creada) VALUES " +
     "('comunicados','Comunicados','Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma.','publica','[\"Comunicado de asamblea\",\"Pronunciamiento\",\"Comunicado institucional\",\"Aviso\"]',1,datetime('now'))," +
-    "('documentos','Documentos y minutas','Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.','publica','[\"Minuta\",\"Oficio\",\"Acuerdo\",\"Pliego\",\"Documento\"]',2,datetime('now'))",
+    "('documentos','Documentos','Acuerdos, oficios, pliegos y demás documentos. Se publican completos y sin modificar.','publica','[\"Minuta\",\"Oficio\",\"Acuerdo\",\"Pliego\",\"Documento\"]',2,datetime('now'))",
   ],
   [
     "UPDATE secciones SET formato = 'tarjetas' WHERE id = 'comunicados' AND formato = 'lista'",

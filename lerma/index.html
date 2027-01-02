@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lerma · Agenda, comunicados y documentos</title>
-<meta name="description" content="Agenda, comunicados, documentos y minutas de Lerma durante el paro estudiantil UAM 2026-2027.">
+<meta name="description" content="Agenda, comunicados y documentos de Lerma durante el paro estudiantil UAM 2026-2027.">
 <link rel="canonical" href="https://meuami.org/lerma/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Lerma · Paro estudiantil UAM 2026-2027">
-<meta property="og:description" content="Agenda, comunicados, documentos y minutas del paro estudiantil 2026-2027.">
+<meta property="og:description" content="Agenda, comunicados y documentos del paro estudiantil 2026-2027.">
 <meta property="og:url" content="https://meuami.org/lerma/">
 <meta property="og:image" content="https://meuami.org/lerma/og.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -132,7 +132,7 @@ details.leer[open] summary::after{content:" ↑"}
     </a>
     <nav aria-label="Secciones" id="nav">
       <a href="#comunicados">Comunicados</a>
-      <a href="#documentos">Documentos y minutas</a>
+      <a href="#documentos">Documentos</a>
     </nav>
     <a class="btn contorno acceso" href="panel/" title="Panel para quienes publican" aria-label="Panel para quienes publican">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
@@ -160,7 +160,7 @@ details.leer[open] summary::after{content:" ↑"}
       <div class="w">
         <span class="kick"><i></i>Paro estudiantil UAM 2026-2027</span>
         <h1 id="nombre-hero">Lerma</h1>
-        <p>Agenda, comunicados, documentos y minutas, publicados completos y en un solo lugar.</p>
+        <p>Agenda, comunicados y documentos, publicados completos y en un solo lugar.</p>
       </div>
     </div>
     </div>
@@ -174,7 +174,7 @@ details.leer[open] summary::after{content:" ↑"}
     <label class="oculto-lector" for="busca">Buscar en el sitio</label>
     <div class="caja-busca">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="busca" type="search" placeholder="Buscar comunicados, minutas, actividades…" autocomplete="off">
+      <input id="busca" type="search" placeholder="Buscar comunicados, documentos, actividades…" autocomplete="off">
     </div>
     <div class="resultados" id="resultados" aria-live="polite" hidden></div>
   </div>
@@ -227,7 +227,7 @@ details.leer[open] summary::after{content:" ↑"}
     return { aviso: null, carrusel: [], secciones: [
       {id:"comunicados", formato:"tarjetas", nombre:"Comunicados", descripcion:"Comunicados de asamblea, pronunciamientos y comunicados institucionales que tocan a la Unidad Lerma.",
         entradas:(D.comunicados||[]).map(x => ({...x, archivos:a(x)}))},
-      {id:"documentos", formato:"lista", nombre:"Documentos y minutas", descripcion:"Minutas de las mesas, oficios, acuerdos y demás documentos. Se publican completos y sin modificar.",
+      {id:"documentos", formato:"lista", nombre:"Documentos", descripcion:"Acuerdos, oficios, pliegos y demás documentos. Se publican completos y sin modificar.",
         entradas:(D.documentos||[]).map(x => ({...x, texto:x.resumen||x.texto||"", archivos:a(x)}))},
     ]};
   }
