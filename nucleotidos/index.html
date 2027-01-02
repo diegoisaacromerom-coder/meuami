@@ -35,6 +35,44 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
 .skip{position:absolute;left:-999px;top:8px;background:#fff;padding:10px 16px;border-radius:999px;z-index:20}.skip:focus{left:8px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 </style>
+<style>
+/* --- mejoras visuales --- */
+.alt{background-color:var(--mist);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='64' viewBox='0 0 56 64'%3E%3Cpath d='M28 2 54 17v30L28 62 2 47V17z' fill='none' stroke='%231f5c3d' stroke-opacity='.06' stroke-width='1.5'/%3E%3C/svg%3E")}
+.car .slide{position:relative;overflow:hidden}
+.car .slide::before{content:"";position:absolute;inset:-6% -4%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='520' viewBox='0 0 900 520'%3E%3Cg fill='none' stroke='%233f8a5f' stroke-width='2' stroke-opacity='.35'%3E%3Cpath d='M120 90l52 30v60l-52 30-52-30v-60z'/%3E%3Cpath d='M172 180l52 30v60l-52 30-52-30v-60z'/%3E%3Cpath d='M172 120l60-34M224 270l70 40'/%3E%3Cpath d='M720 300l46 27v53l-46 27-46-27v-53z'/%3E%3Cpath d='M766 327l60-30M674 380l-60 34M720 300v-60'/%3E%3Cpath d='M640 90l34 20v39l-34 20-34-20v-39z'/%3E%3C/g%3E%3Cg fill='%238cc59a' fill-opacity='.55'%3E%3Ccircle cx='232' cy='86' r='9'/%3E%3Ccircle cx='294' cy='310' r='9'/%3E%3Ccircle cx='826' cy='297' r='9'/%3E%3Ccircle cx='614' cy='414' r='9'/%3E%3Ccircle cx='720' cy='240' r='9'/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat;animation:flo 16s ease-in-out infinite alternate;pointer-events:none}
+.car .s2::before{transform:scaleX(-1);animation-duration:19s}
+.car .sc{position:relative;z-index:1}
+@keyframes flo{from{transform:translate3d(-10px,6px,0) rotate(-1deg)}to{transform:translate3d(12px,-8px,0) rotate(1.2deg)}}
+.stats{padding:0;margin-top:-36px;position:relative;z-index:2}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--card);border-radius:var(--r3);box-shadow:var(--sh2);overflow:hidden}
+.st div{padding:24px 18px;text-align:center;border-right:1px solid #e3efe0}.st div:last-child{border-right:0}
+.st b{display:block;font-size:clamp(28px,4vw,42px);font-weight:800;line-height:1;background:linear-gradient(135deg,var(--mid),var(--deep));-webkit-background-clip:text;background-clip:text;color:transparent}
+.st span{display:block;margin-top:8px;font-size:14px;font-weight:600;color:var(--mut)}
+@media(max-width:760px){.stats{margin-top:-24px}.st{grid-template-columns:repeat(2,1fr)}.st div:nth-child(2){border-right:0}.st div:nth-child(-n+2){border-bottom:1px solid #e3efe0}}
+.card{position:relative;overflow:hidden;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-4px);box-shadow:var(--sh2)}
+.card::after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:136px;background:linear-gradient(135deg,var(--lime),var(--sage));opacity:.18;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.card .n{width:58px;height:64px;border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);position:relative}
+.card .n svg,.row i svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.card .top{display:flex;align-items:center;gap:14px}.card .top .k{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mid)}
+.row{transition:background .25s}.row:hover{background:#ffffff2e}
+.row .rh{display:flex;align-items:center;gap:12px;margin-bottom:14px}.row .rh b{margin:0}
+.row i{flex:none;width:50px;height:50px;border-radius:16px;background:#ffffff2e;display:grid;place-items:center}
+@media(min-width:900px){
+ .steps{grid-template-columns:repeat(4,minmax(0,1fr));position:relative}
+ .steps::before{content:"";position:absolute;left:12%;right:12%;top:48px;height:3px;background:linear-gradient(90deg,var(--lime),var(--mid));border-radius:3px}
+}
+@media(max-width:899px){
+ .steps{position:relative}
+ .steps::before{content:"";position:absolute;left:44px;top:30px;bottom:30px;width:3px;background:linear-gradient(180deg,var(--lime),var(--mid));border-radius:3px}
+}
+.step{position:relative;z-index:1}
+.step span{width:46px;height:52px;border-radius:0;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(135deg,var(--sage),var(--mid));color:#fff;font-size:18px}
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none}.car .slide::before{animation:none}}
+</style>
+
 </head>
 <body>
 <a class="skip" href="#contenido">Saltar al contenido</a>
@@ -94,6 +132,12 @@ a{color:var(--deep)}:focus-visible{outline:3px solid var(--sage);outline-offset:
   <button class="ar p" id="prev" aria-label="Aviso anterior">‹</button><button class="ar n" id="next" aria-label="Aviso siguiente">›</button>
   <div class="dots" id="dots"></div>
 </section>
+<section class="stats" aria-label="Nucleótidos en cifras"><div class="w"><div class="st">
+  <div><b data-n="4">4</b><span>ejes de trabajo</span></div>
+  <div><b data-n="4">4</b><span>compromisos de rendición de cuentas</span></div>
+  <div><b data-n="5">5</b><span>programas en el departamento</span></div>
+  <div><b>2027–2029</b><span>periodo de representación</span></div>
+</div></div></section>
 
 <style>
 #diego .w{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:48px;align-items:center}
@@ -384,9 +428,21 @@ const ejes=[
  ["Personal académico capacitado",["Impulsar que el departamento cuente con profesorado suficiente y capacitado para sus actividades sustantivas."]],
  ["Micrositio de seguimiento y vinculación",["Un buzón para recibir propuestas, inquietudes, quejas y dudas durante todo el periodo.","Difundir actividades del departamento, de la Unidad y eventos externos."]]
 ];
-$('ejes').innerHTML=ejes.map(([t,l],i)=>`<article class="card"><div class="n">${i+1}</div><h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
+const ico={
+ mic:'<path d="M6 18h8M3 22h18M14 22a7 7 0 1 0 0-14h-1M9 14h2M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2zM12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"/>',
+ lab:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M7.5 15h9"/>',
+ pre:'<path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3M7 21l5-5 5 5"/><path d="M8 9l3 2 5-4"/>',
+ web:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 8h6M7 11h10"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15h3"/>',
+ doc:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+ door:'<path d="M13 4h3a2 2 0 0 1 2 2v14M2 20h3M13 20h9M10 12v.01M13 4.56v16.16a.5.5 0 0 1-.62.48l-6.38-1.6A1 1 0 0 1 5 18.64V5.77a2 2 0 0 1 1.52-1.94l4-1A2 2 0 0 1 13 4.56z"/>',
+ glo:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 4 10 15 15 0 0 1-4 10 15 15 0 0 1-4-10 15 15 0 0 1 4-10z"/>'};
+const sv=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ico[k]}</svg>`;
+const eIco=['mic','lab','pre','web'];
+$('ejes').innerHTML=ejes.map(([t,l],i)=>`<article class="card"><div class="top"><div class="n">${sv(eIco[i])}</div><span class="k">Eje ${i+1}</span></div><h3>${t}</h3><ul>${l.map(x=>`<li>${x}</li>`).join('')}</ul></article>`).join('');
 const comp=[["Cada trimestre","Sesión informativa pública","Presencial y transmitida en línea, convocada con anticipación, para rendir cuentas y atender dudas."],["Cada año","Informe anual de actividades","Qué se logró, qué quedó pendiente y por qué."],["Siempre","Puertas abiertas","Un espacio de atención para quien lo necesite."],["Al asumir","Micrositio de seguimiento","Buzón de propuestas y sus respuestas, a la vista de la comunidad."]];
-$('comp').innerHTML=comp.map(([a,b,c])=>`<div class="row"><b>${a}</b><h3>${b}</h3><p>${c}</p></div>`).join('');
+const cIco=['cal','doc','door','glo'];
+$('comp').innerHTML=comp.map(([a,b,c],i)=>`<div class="row"><div class="rh"><i>${sv(cIco[i])}</i><b>${a}</b></div><h3>${b}</h3><p>${c}</p></div>`).join('');
 const facts=[
  ["El departamento es la unidad básica","Así lo define el Reglamento Orgánico de la UAM: ahí se organizan la docencia, la investigación y la difusión de la cultura.","Reglamento Orgánico, reforma de 2023"],
  ["Un representante por departamento","El Consejo Académico incluye a una persona representante del alumnado por cada departamento, con su suplente.","Ley Orgánica de la UAM; RIOCA, artículo 6"],
@@ -409,6 +465,16 @@ const faq=[
 ];
 $('faq').innerHTML=faq.map(([q,a,f])=>`<details><summary>${q}</summary><div class="a">${a}<small>${f}</small></div></details>`).join('');
 }
+</script>
+<script>
+(function(){if(!('IntersectionObserver' in window))return;
+var sel='section h2,.card,.row,.step,.fact,.pc,.tc,.svy,.st,details';
+var els=[].slice.call(document.querySelectorAll(sel));
+els.forEach(function(e,i){e.classList.add('rv');e.style.transitionDelay=((i%4)*70)+'ms';});
+var io=new IntersectionObserver(function(en){en.forEach(function(x){if(x.isIntersecting){x.target.classList.add('in');io.unobserve(x.target);
+ x.target.querySelectorAll('b[data-n]').forEach(function(b){var n=+b.dataset.n,t=0;b.textContent='0';var iv=setInterval(function(){t++;b.textContent=Math.min(n,t);if(t>=n)clearInterval(iv);},140);});}});},{rootMargin:'0px 0px -8% 0px',threshold:.08});
+els.forEach(function(e){io.observe(e);});
+setTimeout(function(){els.forEach(function(e){e.classList.add('in');});},6000);})();
 </script>
 </body>
 </html>
