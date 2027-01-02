@@ -320,6 +320,22 @@
     location.href = BASE + r.url; // se descarga; el enlace caduca en 5 minutos
   }
 
+  // Nombre con el que se guarda el archivo: corto, sin acentos ni símbolos y con su extensión.
+  // (Los nombres larguísimos de Drive o WhatsApp perdían la extensión y el servidor los rechazaba.)
+  const EXT_MIME = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif" };
+  function nombreSeguro(original, titulo) {
+    const m = String(original || "").match(/\.([a-z0-9]{2,5})$/i);
+    const ext = (m ? m[1] : "").toLowerCase();
+    const baseOriginal = m ? original.slice(0, -m[0].length) : String(original || "");
+    const base = norm(titulo || baseOriginal).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80).replace(/-+$/, "") || "documento";
+    return ext ? `${base}.${ext}` : base;
+  }
+  const nombreDe = (file, titulo) => {
+    let n = nombreSeguro(file.name, titulo);
+    if (!/\.[a-z0-9]{2,5}$/.test(n) && EXT_MIME[file.type]) n += "." + EXT_MIME[file.type];
+    return n;
+  };
+
   // Vuelve a dibujar las fotos en un lienzo: el archivo nuevo ya no trae EXIF
   // (ubicación, cámara, fecha). Con "lado" se reduce si es más grande.
   async function limpiarImagen(f, lado) {
@@ -354,7 +370,7 @@
         for (let i = 0; i < lista.length; i++) {
           const li = $(`li[data-i="${i}"]`, ul), barra = $("progress", li); barra.hidden = false; $("[data-q]", li).hidden = true;
           const f = await limpiarImagen(lista[i]);
-          await subir(`/api/archivos?entrada=${encodeURIComponent(entradaId)}&nombre=${encodeURIComponent(lista[i].name)}`, f, (x) => (barra.value = x));
+          await subir(`/api/archivos?entrada=${encodeURIComponent(entradaId)}&nombre=${encodeURIComponent(nombreDe(lista[i]))}`, f, (x) => (barra.value = x));
           barra.value = 1; li.classList.add("hecho"); n++;
         }
         return n;
@@ -496,12 +512,12 @@
       el.className = "ficha " + f.estado;
       if (f.estado === "hecha") {
         el.innerHTML = `<div class="ficha-cab"><span class="estado ok">Publicada</span><b>${esc(f.s.titulo)}</b></div>
-          <p class="ayuda" style="margin:6px 0 0">${esc(f.file.name)} · ${esc(sec.nombre)}${f.visible ? "" : " · oculta"}</p>`;
+          <p class="ayuda" style="margin:6px 0 0">${esc(nombreDe(f.file, f.s.titulo))} · ${esc(sec.nombre)}${f.visible ? "" : " · oculta"}</p>`;
         return;
       }
       const dup = duplicado(f), tipos = sec.tipos || [];
       el.innerHTML = `<div class="ficha-cab"><span class="estado">${{ leyendo: "Leyendo…", lista: "Lista para revisar", subiendo: "Subiendo…", error: "No se publicó" }[f.estado]}</span>
-          <span class="arch">${esc(f.file.name)} <small>${peso(f.file.size)}${f.paginas ? ` · ${f.paginas} pág.` : ""}</small></span>
+          <span class="arch" title="${esc(f.file.name)}">${esc(f.file.name.length > 60 ? f.file.name.slice(0, 40) + "…" + f.file.name.slice(-12) : f.file.name)} <small>${peso(f.file.size)}${f.paginas ? ` · ${f.paginas} pág.` : ""}</small></span>
           ${f.estado === "subiendo" ? "" : '<button type="button" class="btn fantasma chico" data-q aria-label="Quitar este archivo">Quitar</button>'}</div>
         ${f.estado === "leyendo" ? '<p class="ayuda">Leyendo el documento para proponer la ficha…</p>' : `
         ${f.error ? `<div class="error" style="margin-top:8px">${esc(f.error)}</div>` : ""}
@@ -551,7 +567,7 @@
           if (!f.entrada) f.entrada = (await api("/api/entradas", { cuerpo: { seccion: sec.id, ...c } })).id;
           else await api("/api/entradas/editar", { cuerpo: { id: f.entrada, ...c } });
           const arch = await limpiarImagen(f.file);
-          await subir(`/api/archivos?entrada=${encodeURIComponent(f.entrada)}&nombre=${encodeURIComponent(f.file.name)}`, arch, (x) => { if (barraF) barraF.value = x; });
+          await subir(`/api/archivos?entrada=${encodeURIComponent(f.entrada)}&nombre=${encodeURIComponent(nombreDe(f.file, c.titulo))}`, arch, (x) => { if (barraF) barraF.value = x; });
           f.estado = "hecha";
         } catch (err) { f.estado = "error"; f.error = (f.entrada ? "La ficha se guardó pero el archivo no subió: " : "") + err.message + " Toca «Publicar» para reintentar."; }
         pintarFicha(f); barra();
