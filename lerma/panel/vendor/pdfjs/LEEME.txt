@@ -1,0 +1,1 @@
+pdf.js 4.10.38 (compilación legacy) de Mozilla, licencia Apache 2.0. Solo lee el texto de los PDF en el navegador para sugerir título, fecha y descripción; el archivo no sale a ningún otro lado.

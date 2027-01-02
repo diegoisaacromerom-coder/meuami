@@ -205,7 +205,7 @@
     catch (e) { if (e.status !== 401) app.innerHTML = `<div class="error">${esc(e.message)}</div>`; return; }
     barraSesion();
     const v = destino || vista;
-    const valida = v && (v.tipo === "seccion" ? secciones.some((s) => s.id === v.id) : (v.tipo === "cuenta" || yo.admin));
+    const valida = v && (v.tipo === "seccion" ? secciones.some((s) => s.id === v.id) : (v.tipo === "cuenta" || v.tipo === "subir" || yo.admin));
     ir(valida ? v : (secciones.length ? { tipo: "seccion", id: secciones[0].id } : { tipo: "cuenta" }));
   }
 
@@ -216,7 +216,9 @@
     const lat = $("#lateral");
     const clave = JSON.stringify(v);
     const boton = (txt, v2, antes, despues) => `<button type="button" data-v='${esc(JSON.stringify(v2))}' aria-current="${JSON.stringify(v2) === clave}">${antes || ""}<span class="nom">${esc(txt)}</span>${despues || ""}</button>`;
-    let h = '<div class="t">Secciones</div>';
+    const puedeSubir = secciones.some((s) => s.mis_permisos.subir && s.formato !== "agenda");
+    let h = puedeSubir ? `<button type="button" class="subir-doc" data-v='${esc(JSON.stringify({ tipo: "subir" }))}' aria-current="${clave === JSON.stringify({ tipo: "subir" })}"><span aria-hidden="true">＋</span><span class="nom">Subir documentos</span></button>` : "";
+    h += '<div class="t">Secciones</div>';
     h += secciones.length ? secciones.map((s) => boton(s.nombre, { tipo: "seccion", id: s.id },
       `<span class="punto${s.visibilidad === "publica" ? "" : " int"}" title="${s.visibilidad === "publica" ? "Pública" : "Interna"}"></span>`, `<span class="n">${s.n}</span>`)).join("")
       : '<p class="ayuda" style="margin:4px 10px">Aún no tienes acceso a ninguna sección.</p>';
@@ -225,7 +227,7 @@
     lat.innerHTML = h;
     lat.onclick = (e) => { const b = e.target.closest("button[data-v]"); if (b) ir(JSON.parse(b.dataset.v)); };
     const cont = $("#vista");
-    const f = { seccion: vistaSeccion, portada: vistaPortada, secciones: vistaSecciones, cuentas: vistaCuentas, historial: vistaHistorial, cuenta: vistaCuenta }[v.tipo] || vistaCuenta;
+    const f = { subir: vistaSubir, seccion: vistaSeccion, portada: vistaPortada, secciones: vistaSecciones, cuentas: vistaCuentas, historial: vistaHistorial, cuenta: vistaCuenta }[v.tipo] || vistaCuenta;
     f(cont, v).catch((e) => { cont.innerHTML = `<div class="error">${esc(e.message)}</div>`; });
   }
   const recargar = () => cargar(vista);
@@ -242,15 +244,19 @@
     const ents = await api("/api/entradas?seccion=" + encodeURIComponent(s.id));
     cont.innerHTML = `<div class="cabeza"><div><h1>${esc(s.nombre)} <span class="et ${pub ? "" : "int"}">${pub ? "pública" : "interna"}</span> <span class="et gris">${esc(FORMATOS[s.formato] ? FORMATOS[s.formato][0] : "Lista")}</span></h1>
       ${s.descripcion ? `<p class="lede">${esc(s.descripcion)}</p>` : ""}</div>
-      ${p.subir ? `<button type="button" class="btn" id="b-nueva">+ ${agenda ? "Nueva actividad" : "Nueva entrada"}</button>` : ""}</div>
+      ${p.subir ? (agenda ? '<button type="button" class="btn" id="b-nueva">+ Nueva actividad</button>'
+        : '<div class="acciones" style="margin:0"><button type="button" class="btn sec" id="b-nueva">Entrada sin archivo</button><button type="button" class="btn" id="b-subir">+ Subir documentos</button></div>') : ""}</div>
       ${pub ? (p.subir ? '<p class="nota">Lo que subas aquí <b>se publica de inmediato</b> en meuami.org/lerma. Revisa que no lleve datos personales (nombres, matrículas, teléfonos, firmas).</p>' : "")
         : '<p class="nota int">Sección interna: nada de aquí sale en la página pública. Solo la ven las cuentas con permiso.</p>'}
       ${ents.length > 3 ? '<div class="herr"><input type="search" id="filtro" placeholder="Buscar en esta sección…" aria-label="Buscar en esta sección"><span class="cuenta" id="cuenta"></span></div>' : ""}
       <div class="entradas" id="lista"></div>`;
-    if (p.subir) $("#b-nueva").onclick = () => formEntrada(s, null);
     const lista = $("#lista");
+    if (p.subir) $("#b-nueva").onclick = () => formEntrada(s, null);
+    if ($("#b-subir")) $("#b-subir").onclick = () => ir({ tipo: "subir", id: s.id });
+    const ocultas = ents.filter((e) => !e.visible).length;
+    if (ocultas) lista.insertAdjacentHTML("beforebegin", `<p class="nota int">${ocultas === 1 ? "Hay 1 entrada oculta" : `Hay ${ocultas} entradas ocultas`}: no se ven en la página pública. Toca <b>Mostrar</b> en cada una para publicarla.</p>`);
     const pintar = (l) => {
-      if (!ents.length) { lista.innerHTML = `<div class="vacio"><b>Todavía no hay nada aquí</b>${p.subir ? `Usa «${agenda ? "Nueva actividad" : "Nueva entrada"}» para subir lo primero.` : ""}</div>`; return; }
+      if (!ents.length) { lista.innerHTML = `<div class="vacio"><b>Todavía no hay nada aquí</b>${p.subir ? `Usa «${agenda ? "Nueva actividad" : "Subir documentos"}» para subir lo primero.` : ""}</div>`; return; }
       if (!l.length) { lista.innerHTML = '<div class="vacio">Nada coincide con la búsqueda.</div>'; return; }
       lista.innerHTML = l.map((e) => tarjetaEntrada(s, p, e)).join("");
     };
@@ -409,6 +415,156 @@
         aviso(`${n} archivo${n > 1 ? "s" : ""} subido${n > 1 ? "s" : ""}.`); dlg.close(); recargar();
       }); };
     });
+  }
+
+  /* ---------- Subir documentos: varios a la vez, con ficha sugerida ---------- */
+
+  const EMISORES_COMUNES = ["Colegio Académico de la UAM", "Consejo Académico de la Unidad Lerma", "Rectoría General", "Rectoría de la Unidad Lerma", "Secretaría General", "Asamblea de Lerma"];
+  let lectorListo = null;
+  function cargarLector() {
+    if (window.LectorDocs) return Promise.resolve();
+    return lectorListo || (lectorListo = new Promise((ok, mal) => { const sc = document.createElement("script"); sc.src = "lector.js"; sc.onload = ok; sc.onerror = () => { lectorListo = null; mal(new Error("No se pudo cargar el lector de PDF.")); }; document.head.appendChild(sc); }));
+  }
+
+  async function vistaSubir(cont, v) {
+    const secs = secciones.filter((x) => x.mis_permisos.subir && x.formato !== "agenda");
+    if (!secs.length) { cont.innerHTML = '<div class="vacio"><b>No tienes permiso para subir documentos</b>Pide a la administración permiso de «Subir y publicar» en alguna sección.</div>'; return; }
+    let sec = secs.find((x) => x.id === v.id) || secs.find((x) => x.id === "documentos") || secs[0];
+    let existentes = [];
+    const fichas = [];
+    let sig = 0;
+    cargarLector().catch(() => {});
+
+    cont.innerHTML = `<div class="cabeza"><div><h1>Subir documentos</h1>
+        <p class="lede">Elige uno o varios archivos. El panel lee cada PDF y te propone título, fecha, tipo, quién lo emite y una descripción. Revisa, corrige lo que haga falta y publica todo de una vez.</p></div></div>
+      <div class="caja acento">
+        <label for="s-sec" style="margin-top:0">¿En qué sección van?</label>
+        <select id="s-sec">${secs.map((x) => `<option value="${esc(x.id)}"${x.id === sec.id ? " selected" : ""}>${esc(x.nombre)} · ${x.visibilidad === "publica" ? "pública" : "interna"}</option>`).join("")}</select>
+        <p class="ayuda" id="s-nota"></p>
+        <div class="zona zona-grande" tabindex="0" role="button" aria-label="Elegir archivos"><input type="file" multiple accept="${ACEPTA}" tabindex="-1">
+          <b>Toca aquí para elegir los archivos</b> o arrástralos<br><small>Puedes elegir varios. PDF, imágenes, Office, texto, audio, video o ZIP · hasta 25 MB cada uno</small></div>
+      </div>
+      <datalist id="emisores"></datalist>
+      <div id="fichas" class="fichas"></div>
+      <div class="barra-publicar" id="barra" hidden><span id="b-cuenta"></span><button type="button" class="btn sec" id="b-limpiar">Quitar todo</button><button type="button" class="btn" id="b-publicar">Publicar</button></div>`;
+
+    const selSec = $("#s-sec"), zona = $(".zona", cont), inp = $("input[type=file]", zona), caja = $("#fichas");
+    async function cambiarSeccion() {
+      sec = secs.find((x) => x.id === selSec.value);
+      $("#s-nota").innerHTML = sec.visibilidad === "publica" ? "Lo que publiques aquí <b>se verá de inmediato</b> en meuami.org/lerma." : "Sección interna: no sale en la página pública.";
+      try { existentes = await api("/api/entradas?seccion=" + encodeURIComponent(sec.id)); } catch (e) { existentes = []; }
+      const des = [...new Set(existentes.map((e) => e.de).filter(Boolean).concat(EMISORES_COMUNES))];
+      $("#emisores").innerHTML = des.map((d) => `<option value="${esc(d)}">`).join("");
+      fichas.filter((f) => f.estado !== "hecha").forEach((f) => { if (f.lineas) f.s.tipo = LectorDocs.sugerir(f.lineas, f.file.name, sec.tipos).tipo; pintarFicha(f); });
+    }
+    selSec.onchange = cambiarSeccion;
+    await cambiarSeccion();
+
+    const agregar = (lista) => { [...lista].forEach((file) => { const f = { id: ++sig, file, estado: "leyendo", s: { titulo: "", fecha: hoy(), tipo: (sec.tipos || [])[0] || "", de: "", descripcion: "", revisar: [] }, fijada: false, visible: true }; fichas.push(f); pintarFicha(f); leer(f); }); barra(); };
+    inp.onchange = () => { agregar(inp.files); inp.value = ""; };
+    zona.onclick = (e) => { if (e.target !== inp) inp.click(); };
+    zona.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } };
+    ["dragenter", "dragover"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.add("sobre"); }));
+    ["dragleave", "drop"].forEach((t) => zona.addEventListener(t, (e) => { e.preventDefault(); zona.classList.remove("sobre"); }));
+    zona.addEventListener("drop", (e) => agregar(e.dataTransfer.files));
+
+    async function leer(f) {
+      try {
+        await cargarLector();
+        if (/\.pdf$/i.test(f.file.name) || f.file.type === "application/pdf") {
+          const { lineas, paginas } = await LectorDocs.lineasPDF(new Uint8Array(await f.file.arrayBuffer()), { paginas: 4 });
+          f.lineas = lineas; f.paginas = paginas;
+          f.s = LectorDocs.sugerir(lineas, f.file.name, sec.tipos);
+          if (!lineas.length) f.s.revisar.push("El PDF no trae texto (parece escaneado): escribe la ficha a mano.");
+        } else f.s = LectorDocs.sugerir([], f.file.name, sec.tipos);
+      } catch (e) {
+        f.s.titulo = f.file.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ");
+        f.s.revisar = ["No pude leer el archivo para sugerir la ficha: llénala a mano."];
+      }
+      if (!f.s.fecha) f.s.fecha = hoy();
+      f.estado = "lista"; pintarFicha(f); barra();
+    }
+
+    function duplicado(f) {
+      const t = norm(f.s.titulo); if (!t) return null;
+      return existentes.find((e) => norm(e.titulo) === t) || null;
+    }
+
+    function pintarFicha(f) {
+      let el = $(`.ficha[data-f="${f.id}"]`, caja);
+      if (!el) { el = document.createElement("article"); el.className = "ficha"; el.dataset.f = f.id; caja.appendChild(el); }
+      el.className = "ficha " + f.estado;
+      if (f.estado === "hecha") {
+        el.innerHTML = `<div class="ficha-cab"><span class="estado ok">Publicada</span><b>${esc(f.s.titulo)}</b></div>
+          <p class="ayuda" style="margin:6px 0 0">${esc(f.file.name)} · ${esc(sec.nombre)}${f.visible ? "" : " · oculta"}</p>`;
+        return;
+      }
+      const dup = duplicado(f), tipos = sec.tipos || [];
+      el.innerHTML = `<div class="ficha-cab"><span class="estado">${{ leyendo: "Leyendo…", lista: "Lista para revisar", subiendo: "Subiendo…", error: "No se publicó" }[f.estado]}</span>
+          <span class="arch">${esc(f.file.name)} <small>${peso(f.file.size)}${f.paginas ? ` · ${f.paginas} pág.` : ""}</small></span>
+          ${f.estado === "subiendo" ? "" : '<button type="button" class="btn fantasma chico" data-q aria-label="Quitar este archivo">Quitar</button>'}</div>
+        ${f.estado === "leyendo" ? '<p class="ayuda">Leyendo el documento para proponer la ficha…</p>' : `
+        ${f.error ? `<div class="error" style="margin-top:8px">${esc(f.error)}</div>` : ""}
+        ${(f.s.revisar || []).length || dup ? `<ul class="revisar">${(f.s.revisar || []).map((r) => `<li>${esc(r)}</li>`).join("")}${dup ? `<li>Ya hay una entrada con este título en ${esc(sec.nombre)} (${fechaBonita(dup.fecha)}${dup.visible ? "" : ", oculta"}). Revisa que no la dupliques.</li>` : ""}</ul>` : ""}
+        <label for="t${f.id}">Título</label><input id="t${f.id}" data-c="titulo" type="text" maxlength="200" required value="${esc(f.s.titulo)}">
+        <div class="fila3"><div><label for="d${f.id}">Fecha</label><input id="d${f.id}" data-c="fecha" type="date" required value="${esc(f.s.fecha)}"></div>
+          <div><label for="y${f.id}">Tipo</label>${tipos.length ? `<select id="y${f.id}" data-c="tipo">${tipos.map((t) => `<option${t === f.s.tipo ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>` : `<input id="y${f.id}" data-c="tipo" type="text" maxlength="40" value="${esc(f.s.tipo)}">`}</div>
+          <div><label for="e${f.id}">Quién lo emite</label><input id="e${f.id}" data-c="de" type="text" maxlength="120" list="emisores" value="${esc(f.s.de)}" placeholder="Cargo o instancia"></div></div>
+        <label for="x${f.id}">Descripción <span class="opc" data-cuenta>${(f.s.descripcion || "").length} caracteres</span></label>
+        <textarea id="x${f.id}" data-c="descripcion" maxlength="30000" placeholder="De qué trata, qué se acordó, a quién le sirve.">${esc(f.s.descripcion)}</textarea>
+        ${f.lineas && f.lineas.length ? '<p class="ayuda">La descripción es una propuesta sacada del propio documento: léela y ajústala. <button type="button" class="btn fantasma chico" data-resugerir>Volver a proponer</button></p>' : ""}
+        <div class="acciones" style="margin-top:8px"><label class="chk" style="margin:0"><input type="checkbox" data-c="fijada"${f.fijada ? " checked" : ""}> Fijar hasta arriba</label>
+          <label class="chk" style="margin:0"><input type="checkbox" data-c="visible"${f.visible ? " checked" : ""}> ${sec.visibilidad === "publica" ? "Visible en la página" : "Visible para las cuentas con permiso"}</label></div>`}
+        ${f.estado === "subiendo" ? '<progress max="1" value="0" class="prog"></progress>' : ""}`;
+    }
+
+    caja.addEventListener("input", (e) => {
+      const el = e.target.closest("[data-c]"); if (!el) return;
+      const f = fichas.find((x) => x.id === +e.target.closest(".ficha").dataset.f);
+      const c = el.dataset.c;
+      if (c === "fijada" || c === "visible") f[c] = el.checked; else f.s[c] = el.value;
+      if (c === "descripcion") { const k = $("[data-cuenta]", el.closest(".ficha")); if (k) k.textContent = el.value.length + " caracteres"; }
+    });
+    caja.addEventListener("change", (e) => { if (e.target.dataset.c === "titulo") pintarFicha(fichas.find((x) => x.id === +e.target.closest(".ficha").dataset.f)); });
+    caja.addEventListener("click", (e) => {
+      const fe = e.target.closest(".ficha"); if (!fe) return;
+      const i = fichas.findIndex((x) => x.id === +fe.dataset.f);
+      if (e.target.closest("[data-q]")) { fichas.splice(i, 1); fe.remove(); barra(); }
+      else if (e.target.closest("[data-resugerir]")) { const f = fichas[i]; const n = LectorDocs.sugerir(f.lineas, f.file.name, sec.tipos); f.s.descripcion = n.descripcion; pintarFicha(f); }
+    });
+
+    function barra() {
+      const pend = fichas.filter((f) => f.estado === "lista" || f.estado === "error").length, leyendo = fichas.some((f) => f.estado === "leyendo");
+      $("#barra").hidden = !fichas.length;
+      $("#b-cuenta").textContent = pend ? `${pend} por publicar` : (fichas.length ? "Todo publicado" : "");
+      const b = $("#b-publicar"); b.disabled = !pend || leyendo; b.textContent = leyendo ? "Leyendo…" : (pend > 1 ? `Publicar los ${pend}` : "Publicar");
+    }
+    $("#b-limpiar").onclick = () => { if (fichas.some((f) => f.estado === "subiendo")) return; fichas.length = 0; caja.innerHTML = ""; barra(); };
+    $("#b-publicar").onclick = async () => {
+      const pend = fichas.filter((f) => f.estado === "lista" || f.estado === "error");
+      for (const f of pend) {
+        if (!f.s.titulo.trim()) { f.estado = "error"; f.error = "Falta el título."; pintarFicha(f); continue; }
+        f.estado = "subiendo"; f.error = ""; pintarFicha(f); barra();
+        const barraF = $(`.ficha[data-f="${f.id}"] .prog`, caja);
+        const c = { titulo: f.s.titulo.trim(), fecha: f.s.fecha || hoy(), tipo: (f.s.tipo || "").trim(), de: (f.s.de || "").trim(), texto: f.s.descripcion || "", visible: f.visible, fijada: f.fijada };
+        try {
+          if (!f.entrada) f.entrada = (await api("/api/entradas", { cuerpo: { seccion: sec.id, ...c } })).id;
+          else await api("/api/entradas/editar", { cuerpo: { id: f.entrada, ...c } });
+          const arch = await limpiarImagen(f.file);
+          await subir(`/api/archivos?entrada=${encodeURIComponent(f.entrada)}&nombre=${encodeURIComponent(f.file.name)}`, arch, (x) => { if (barraF) barraF.value = x; });
+          f.estado = "hecha";
+        } catch (err) { f.estado = "error"; f.error = (f.entrada ? "La ficha se guardó pero el archivo no subió: " : "") + err.message + " Toca «Publicar» para reintentar."; }
+        pintarFicha(f); barra();
+      }
+      const hechas = fichas.filter((f) => f.estado === "hecha").length, fallas = fichas.filter((f) => f.estado === "error").length;
+      if (fallas) aviso(`${fallas} no se publicaron. Revisa el mensaje en cada una y vuelve a intentar.`, true);
+      else if (hechas) {
+        aviso(hechas === 1 ? "Publicado." : `${hechas} documentos publicados.`);
+        caja.insertAdjacentHTML("beforeend", `<div class="nota" style="margin-top:14px">Listo. ${sec.visibilidad === "publica" ? `<a href="../#${esc(sec.id)}" target="_blank" rel="noopener">Ver en el sitio ↗</a> · ` : ""}<button type="button" class="btn fantasma chico" id="b-ir-sec">Ir a ${esc(sec.nombre)}</button></div>`);
+        $("#b-ir-sec").onclick = () => cargar({ tipo: "seccion", id: sec.id });
+        secciones = (await api("/api/inicio").catch(() => ({ secciones }))).secciones || secciones;
+      }
+    };
   }
 
   /* ---------- Administración: portada (aviso y carrusel) ---------- */
