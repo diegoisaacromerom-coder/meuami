@@ -67,8 +67,8 @@ ok((await entrar("admin.lerma", ADMIN_CLAVE, act.j.secreto)).j.ficha, "entra con
 
 console.log("Secciones");
 let secs = (await api("/api/secciones", { ficha: admin.ficha })).j;
-ok(secs.length === 3 && secs.every((s) => s.visibilidad === "publica"), "arranca con Agenda, Comunicados y Documentos públicos");
-ok(secs.find((s) => s.id === "agenda").formato === "agenda" && secs.find((s) => s.id === "comunicados").formato === "tarjetas", "cada sección inicial trae su formato");
+ok(secs.length === 2 && secs.every((s) => s.visibilidad === "publica") && !secs.some((s) => s.id === "agenda"), "arranca con Comunicados y Documentos públicos, sin Agenda");
+ok(secs.find((s) => s.id === "comunicados").formato === "tarjetas" && secs.find((s) => s.id === "documentos").nombre === "Documentos", "cada sección inicial trae su formato y nombre");
 const si = await api("/api/secciones", { cuerpo: { nombre: "Actas internas de la asamblea", visibilidad: "interna", tipos: ["Acta", "Nota"] }, ficha: admin.ficha });
 ok(si.s === 200 && si.j.id === "actas-internas-de-la-asamblea", "crea una sección interna");
 const INT = si.j.id;
@@ -152,6 +152,7 @@ const hist = (await api("/api/historial", { ficha: admin.ficha })).j;
 ok(hist.length > 5 && hist.some((h) => h.accion === "entrada borrada"), "queda historial de cambios");
 
 console.log("Agenda, fijar y enlaces");
+ok((await api("/api/secciones", { cuerpo: { nombre: "Agenda", visibilidad: "publica", formato: "agenda", tipos: ["Asamblea", "Actividad"] }, ficha: admin.ficha })).j.id === "agenda", "se puede crear una sección con formato agenda");
 ok((await api("/api/entradas", { cuerpo: { seccion: "agenda", titulo: "Asamblea", fecha: "2027-01-08", hora: "25:00" }, ficha: admin.ficha })).s === 400, "hora inválida se rechaza");
 ok((await api("/api/entradas", { cuerpo: { seccion: "agenda", titulo: "Asamblea", enlace: "http://inseguro" }, ficha: admin.ficha })).s === 400, "enlace sin https se rechaza");
 const ev = await api("/api/entradas", { cuerpo: { seccion: "agenda", titulo: "Asamblea general", tipo: "Asamblea", fecha: "2027-01-08", hora: "16:30", lugar: "Explanada", enlace: "https://example.org/mapa" }, ficha: admin.ficha });

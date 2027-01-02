@@ -65,6 +65,11 @@ const SEMILLAS = [
     "UPDATE secciones SET nombre = 'Documentos', descripcion = 'Acuerdos, oficios, pliegos y demás documentos. Se publican completos y sin modificar.' WHERE id = 'documentos' AND nombre = 'Documentos y minutas'",
     "UPDATE secciones SET tipos = '[\"Acuerdo\",\"Oficio\",\"Pliego\",\"Documento\"]' WHERE id = 'documentos' AND tipos = '[\"Minuta\",\"Oficio\",\"Acuerdo\",\"Pliego\",\"Documento\"]'",
   ],
+  [
+    // Se quita la sección Agenda que se sembró al principio, solo si sigue vacía.
+    "DELETE FROM permisos WHERE seccion = 'agenda' AND NOT EXISTS (SELECT 1 FROM entradas WHERE seccion = 'agenda')",
+    "DELETE FROM secciones WHERE id = 'agenda' AND NOT EXISTS (SELECT 1 FROM entradas WHERE seccion = 'agenda')",
+  ],
 ];
 
 let baseLista = false;

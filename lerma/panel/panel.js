@@ -589,7 +589,7 @@
     { tipo: "logo", imagen: "lerma-en-dialogo.png", alt: "Lerma en diálogo. Comunidad universitaria en reflexión, deliberación y acuerdos", enlace: "https://www.ler.uam.mx/UAML/tableroinformativo/", boton: "Ir al tablero informativo", color: "magenta" },
     { tipo: "logo", imagen: "enterate.png", alt: "¡Entérate! ¿Qué sucede en la UAM?", enlace: "https://comunicacion.uam.mx/enterate/", boton: "Ir a ¡Entérate!", color: "azul" },
     { tipo: "logo", imagen: "logo-paro.png", alt: "En el marco del Paro Estudiantil UAM 2026-2027, con los logotipos de las cinco unidades", color: "azul" },
-    { tipo: "foto", imagen: "hero.jpg", alt: "Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente", etiqueta: "Paro estudiantil UAM 2026-2027", titulo: "Lerma", texto: "Agenda, comunicados y documentos, publicados completos y en un solo lugar.", color: "magenta" },
+    { tipo: "foto", imagen: "hero.jpg", alt: "Edificio de la Unidad Lerma de la UAM con el letrero «soy uam» al frente", etiqueta: "Paro estudiantil UAM 2026-2027", titulo: "Lerma", texto: "Comunicados y documentos, publicados completos y en un solo lugar.", color: "magenta" },
   ];
   let versionImg = Date.now();
   const srcDiapo = (d) => d.subida ? `${BASE}/imagen/${d.id}?v=${versionImg}` : (d.imagen ? "../" + d.imagen : "");

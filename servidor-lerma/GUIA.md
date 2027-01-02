@@ -7,7 +7,7 @@ Tiempo: unos 10 minutos. Costo: cero. Los archivos van en Workers KV (1 GB grati
 ## Qué hace
 
 - **Cuentas**: usuario (sin nombre real), contraseña y, si la persona quiere, app de códigos. Nadie se registra solo: se entra con un enlace de invitación.
-- **Secciones**: arranca con *Agenda*, *Comunicados* y *Documentos*, las tres públicas. La administración crea más, cada una **pública** (sale en meuami.org/lerma) o **interna** (nunca sale; solo la ven las cuentas con permiso).
+- **Secciones**: arranca con *Comunicados* y *Documentos*, las dos públicas. Si hace falta una agenda de actividades, se crea una sección con formato «Agenda». La administración crea más, cada una **pública** (sale en meuami.org/lerma) o **interna** (nunca sale; solo la ven las cuentas con permiso).
 - **Permisos por sección**, que da la administración a cada cuenta:
   - **Ver**: leer la sección (las públicas las ve cualquiera).
   - **Subir y publicar**: crear entradas y adjuntar archivos; editar y borrar las propias. En una sección pública lo subido **se publica de inmediato**.
