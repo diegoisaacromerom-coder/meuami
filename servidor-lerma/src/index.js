@@ -60,6 +60,11 @@ const SEMILLAS = [
     "INSERT OR IGNORE INTO secciones (id, nombre, descripcion, visibilidad, tipos, orden, formato, creada) VALUES " +
     "('agenda','Agenda','Asambleas, mesas de diálogo y actividades, con fecha, hora y lugar.','publica','[\"Asamblea\",\"Mesa de diálogo\",\"Actividad\"]',0,'agenda',datetime('now'))",
   ],
+  [
+    // «Documentos y minutas» pasa a «Documentos», solo si nadie le cambió antes el nombre o los tipos.
+    "UPDATE secciones SET nombre = 'Documentos', descripcion = 'Acuerdos, oficios, pliegos y demás documentos. Se publican completos y sin modificar.' WHERE id = 'documentos' AND nombre = 'Documentos y minutas'",
+    "UPDATE secciones SET tipos = '[\"Acuerdo\",\"Oficio\",\"Pliego\",\"Documento\"]' WHERE id = 'documentos' AND tipos = '[\"Minuta\",\"Oficio\",\"Acuerdo\",\"Pliego\",\"Documento\"]'",
+  ],
 ];
 
 let baseLista = false;
